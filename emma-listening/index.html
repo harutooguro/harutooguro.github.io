@@ -19,6 +19,12 @@
   .left{flex:0 0 44%;position:sticky;top:16px}
   .player{position:relative;padding-top:56.25%;background:#000;border-radius:12px;overflow:hidden}
   .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .controls{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+  .controls .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .controls .label{font-size:12px;color:var(--muted);min-width:44px}
+  .cbtn{background:#ffffff;border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 13px;font-size:13px;font-weight:600;cursor:pointer}
+  .cbtn.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+  .controls .status{font-size:12.5px;color:var(--muted)}
   .parts{margin-top:16px;display:flex;flex-direction:column;gap:8px}
   .part-btn{display:flex;justify-content:space-between;align-items:center;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 14px;font-size:14px;cursor:pointer;text-align:left}
   .part-btn.active{border-color:var(--accent);border-width:2px}
@@ -35,6 +41,7 @@
   .script mark.hl-red{background:rgba(255,90,90,.38)}
   .script mark.hl-blue{background:rgba(90,150,255,.35)}
   .script mark.hl-yellow{background:rgba(255,215,60,.55)}
+  .script .miss{color:#c81e1e;font-weight:700;text-decoration:underline}
   .hidden-note{display:none;color:var(--muted);font-size:14px;margin-top:14px}
   .hidden-note.on{display:block}
   .hlbar{position:fixed;z-index:50;display:none;gap:6px;background:#ffffff;border:1px solid var(--line);border-radius:999px;padding:6px 8px;box-shadow:0 6px 24px rgba(0,0,0,.16);align-items:center}
@@ -45,9 +52,15 @@
   .hlbar .c-blue{background:rgba(90,150,255,.35)}
   .hlbar .c-yellow{background:rgba(255,215,60,.55)}
   .hlbar .c-off{background:#ffffff}
-  .memo{margin-top:20px}
+  .section{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+  .section h3{font-size:14.5px;margin:0 0 6px}
+  .section .sub{font-size:12px;color:var(--muted);margin:0 0 10px}
+  .section textarea{width:100%;min-height:84px;background:#ffffff;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px;font-size:14px;resize:vertical}
+  .abtn{margin-top:10px;background:var(--accent);color:var(--accent-text);border:0;border-radius:999px;padding:8px 18px;font-size:13px;font-weight:700;cursor:pointer}
+  .abtn.ghost{background:#ffffff;color:var(--text);border:1px solid var(--line);margin-left:8px}
+  .score{font-size:13.5px;margin-top:12px;font-weight:700}
+  .extras{font-size:12.5px;color:var(--muted);margin-top:6px}
   .memo label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
-  .memo textarea{width:100%;min-height:74px;background:#ffffff;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px;font-size:14px;resize:vertical}
   .check{margin-top:14px;display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
   .check input{width:18px;height:18px;accent-color:var(--accent)}
   @media (max-width:860px){main{flex-direction:column}.left{flex:none;width:100%;position:static}}
@@ -62,8 +75,28 @@
 </header>
 <main>
   <section class="left">
-    <div class="player">
-      <iframe id="yt" src="https://www.youtube.com/embed/CB1Qygf8aes?enablejsapi=1&rel=0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen title="anything goes video"></iframe>
+    <div class="player"><div id="player"></div></div>
+    <div class="controls">
+      <div class="row">
+        <span class="label">移動</span>
+        <button type="button" class="cbtn" id="back10">⏪ 10秒戻る</button>
+        <button type="button" class="cbtn" id="fwd10">10秒進む ⏩</button>
+        <span class="status" id="timeStatus">0:00</span>
+      </div>
+      <div class="row">
+        <span class="label">ループ</span>
+        <button type="button" class="cbtn" id="setA">A（開始）をセット</button>
+        <button type="button" class="cbtn" id="setB">B（終了）をセット</button>
+        <button type="button" class="cbtn" id="loopToggle">ループ OFF</button>
+        <button type="button" class="cbtn" id="loopClear">解除</button>
+        <span class="status" id="loopStatus">未設定</span>
+      </div>
+      <div class="row">
+        <span class="label">速度</span>
+        <button type="button" class="cbtn rate" data-rate="0.75">0.75倍</button>
+        <button type="button" class="cbtn rate" data-rate="0.9">0.9倍</button>
+        <button type="button" class="cbtn rate on" data-rate="1">1倍</button>
+      </div>
     </div>
     <div class="parts" id="parts"></div>
   </section>
@@ -74,8 +107,19 @@
     </div>
     <p class="hint">まず隠して聞き取り → 表示して答え合わせ、がおすすめの順番。スクリプトの文字を選ぶと、色付け（赤・青・黄）もできます。</p>
     <div class="script" id="script"></div>
-    <p class="hidden-note" id="hiddenNote">スクリプトは隠れています。聞き取れた内容をメモに書いてから、表示して答え合わせしてみて。</p>
-    <div class="memo">
+    <p class="hidden-note" id="hiddenNote">スクリプトは隠れています。聞き取れた内容を下のディクテーション欄に書いてから、表示して答え合わせしてみて。</p>
+    <div class="section">
+      <h3>ディクテーション</h3>
+      <p class="sub">聞き取れた英語をそのまま書いて、「答え合わせ」を押すと、拾えなかった単語がスクリプト上で赤くなります。</p>
+      <textarea id="dict" placeholder="聞き取れた内容を英語で書く"></textarea>
+      <div>
+        <button type="button" class="abtn" id="checkBtn">答え合わせ</button>
+        <button type="button" class="abtn ghost" id="resetViewBtn" style="display:none">通常表示にもどす</button>
+      </div>
+      <div class="score" id="score"></div>
+      <div class="extras" id="extras"></div>
+    </div>
+    <div class="section memo">
       <label for="memo">聞き取れなかった塊メモ</label>
       <textarea id="memo" placeholder="例：gonna の後が消えた、など"></textarea>
     </div>
@@ -93,15 +137,66 @@
 const PARTS = [{"part": 1, "start": 0, "label": "00:00", "text": "we often find ourselves disappointed with other people this is a common and constant experience there are times when we set realistic expectations for people realistic expectations would be expecting somebody to treat you with respect or expecting somebody to follow the law and not break into your home and steal all your stuff you know what I'm saying those are realistic normal healthy expectations to have and there are times when people don't meet those realistic expectations they stoop really low and they disappoint you in a big way and when that happens it's very clear that this is not a person that you want to be around and it's very clear that it's their fault right they couldn't meet a realistic expectation that shouldn't even be a question handling that situation can be very challenging but it's very clear who's at fault right the person who didn't meet the realistic expectation\n\nbut there are times when we become disappointed in people they didn't meet our expectation but we have to ask ourselves did we set the expectation too high did they even have a chance to meet our expectations or were they destined to fail from the start today I want to talk about having unrealistic expectations about people and why we should try to eradicate those expectations from our mind because I think a lot of us expect the world out of other people whether it's people we know or it's people we don't know we tend to expect others to be super human without even realizing that we're doing it and it's complicated because having a set of expectations for how you want to be treated and for who you want to have in your life is important and healthy and how you keep yourself safe and happy but at the same time we can take it too far and we can set expectations for people that are unrealistic and impossible to reach but we can convince ourselves that those are realistic expectations to have when in reality they aren't\n\nwe set expectations about people that we know and people that we don't know for the people that we know we tend to set expectations based on what we know about them and when we know somebody we tend to think that we know everything about them but the truth is nobody knows everything about someone except for that person and even that person might not know everything about themselves but I think we can find ourselves assuming that we know everything about a person because we're close to them when in reality there are things still that are a mystery to us about them and so we can set expectations about the way that they behave and we can expect them to remain consistent in a way with who they are because we know them a certain way but there's a chance that there's things about them that you don't know and they might come out to surprise you and they might shock you about the person because you didn't expect it you thought you knew everything about them and you had this expectation about who they were and what their character was and something kind of unusual might pop out at some point and surprise you and not align with your expectations for that person and you can find yourself disappoint pointed in them because something that they did didn't align with your perception of who they were or who they are\n\nI'll give you an example let's talk about your Grandma let's say you and your grandma are really close and she never raises her voice she never ever raises her voice and one day you're at your grandma's house and you drop a piece of cake on the floor on accident she gave you a slice of cake and you dropped it on the floor and then out of nowhere she starts screaming at you she's like what the [ __ ] pick it up she explodes and you're like what like Grandma has never raised her voice and you're pissed you're disappointed you expected your grandma to be a perfect sweet kind Angel you didn't even know she had this in her to yell at you and you become incredibly disappointed and you're so hurt which you know it's not nice for somebody to raise their voice at you but you know it's human and it happens sometimes and as long as she didn't say anything too mean I think you know it's a forgivable action and so you call your parents and you have them pick you up from Grandma's house and you make the decision that you never want to talk to your grandma again"}, {"part": 2, "start": 314, "label": "05:14", "text": "because you saw a side of her that didn't meet your expectation of her and you never want to see her again you're scared of her you don't like her you never want to see her again this is like a weird example but you get the idea okay something out of character happened with somebody that you know and even though it was technically something that's forgivable you had an unrealistic expectation for your grandma you expected your grandma to be the perfect sweet angel Grandma 24/7 and the second that she wasn't that for a moment you can never think of her the same again you don't like her anymore you don't want to spend time with her anymore again this is such a weird example but I think it's painting the right picture\n\nbut let's say what you don't know is that your grandma just lost $50,000 because she got robbed somebody robbed her somebody robbed the her bank okay and she lost $50,000 sorry I'm not laughing cuz this metaphorical Grandma lost $50,000 I'm laughing because I don't know where the story is coming from it's coming out of my ass let's say your grandma lost $50,000 the bank got robbed her money's gone her credit card got stolen okay she's really upset because she doesn't know how she's going to pay her mortgage that month she just lost $50,000 anybody would be a wreck if they got $50,000 stolen okay but you don't know that right you don't know that about your grandma she didn't want to tell you that because she didn't want to burden you with that information but it came out in a different way she exploded she raised her voice at you she yelled at you and she didn't live up to your expectation that you had for her and now you don't think of her the same you don't like her anymore and you and you don't even want to for her because you're so confused and upset by this that's an example of how we can set expectations for people that we know that are unrealistic you know in this example expecting Grandma to be perfectly sweet and kind and soft and gentle 24/7 and to never lose her temper or raise her voice in a way that's normal you know that would be an unrealistic expectation in my opinion\n\nwe can also set our expectations unrealistically high for people that we don't know and we can put people on a pedestal before they've earned that spot when we don't know somebody there's a lot of room in our minds to build them into something that they're not we have a tendency to fill in the blanks when we don't know the full story and with somebody who's still kind of a stranger to you it can be easy to assume what they're really like in person but the likelihood that they're going to meet that expectation is low okay for example with celebrities we like we don't know them personally we are familiar with their online identity but we don't really know them it's so easy to assume that someone's personality is the exact same in real life as it is online because all that we know about a person is their online identity you know but there's so much that isn't seen on a public level with celebrities and we're left with a lot more question marks than we even consciously realize we are like I think a lot of us feel like we know celebrities but then if we were to really look into our heads and close our eyes and think about about it we would realize how much we really don't know about them we use our imaginations to fill in the blanks of celebrities personalities and if we like the celebrity we can have a tendency to build them up in a good way you know because they seem good online or in the Press we can assume that they're also good in all other categories of life because it's just easy to infer and because celebrities are already put on a pedestal just by Nature because with Fame comes a level of status I guess although it is all kind of an illusion but does it matter if it's an illusion if it benefits these celebrities in their lives you know what I mean is it really an illusion if a lot of people believe it that's a question for another day but we already put celebrities on a pedestal just by Nature because they're successful and they've accomplished the ultimate dream of becoming a celebrity and so if we like a celebrity and they're already on a pedestal just by Nature we can really build up our expectations for celebrities because not only do we think that we like them as people based on what we've seen so far but also they are already on this pedestal that Society puts them on so they're on like an ultra high pedestal"}, {"part": 3, "start": 626, "label": "10:26", "text": "and we expect perfect behavior from celebrities I've noticed this on the internet you know there is virtually no room for error for celebrities on the internet and I understand why on a psychological level because again we don't know the full story about celebrities we see what we see but that's not everything and on top of that we already deify celebrities we look at them like they're almost Godlike creatures at times and those two things combined make us forget that they're just human beings like everyone else and they're not going to live up to your expectations you know they're definitely not going to live up to that expectation if you meet a celebrity and they're kind of an [ __ ] don't be surprised you know what I'm saying even the nicest celebrity the one who is the most likely to live up to your expectations would still fail to meet your expectations because the level that we expect them to reach is not even human at times expecting them to be morally perfect a lot of times always look perfect in in a lot of ways um we expect celebrities to handle every situation with grace to constantly be polite and in a good mood Etc and in reality a lot of celebrities are not even close to that in fact they're on the complete opposite end of that you know behind the scenes maybe but I think that that's a good example of setting unrealistic expectations for someone that you don't know\n\nbut another example would be when you have a crush on somebody I just recently talked about this in another episode so this might sound like I'm just a broken record but you know when you have a crush on someone and you don't really know them yet like they's still a stranger to you maybe they're in your math class and they're across the room and you've never spoken to each other but you have a huge crush on them because they're so cute and they're really funny like one time they raised their hand and made fun of the teacher and made a joke at the teacher and now you have a crush on them CU they're so cute and also they made fun of the teacher they're so silly you know so you have a crush on someone but you don't know them yet and over the course of a few months let's say you just watch this person from across the room and you never have the courage to talk to them but you just start building them up in your mind you know you start imagining what it would be like to date them and you paint this whole picture in your mind like oh you know they would text me every day and tell me how beautiful I look and we would kiss every day under the sunset and we would go on dates every night and their voice would sound like this in my ear and like you know you just start building them up in your mind I've done this a million times I've done this every time I've ever had a crush on someone I completely create them in my mind during this weird period between me getting to know them and me starting to have a crush on them it's like I have a crush on them but I don't have the courage maybe to talk to them quite yet so maybe a month goes by and then eventually I get to know them and then I find out the truth after yeah when you have a crush on somebody but you don't really know them you weren't friends with them first you can completely formulate them in your mind into the perfect significant other and you can dream them up to be this perfect Bay I love the word bay so underrated so freaking underrated you guys bringing it back\n\nand then let's say you actually end up dating your crush and they're okay they're an okay significant other but you know maybe they're a little a little bit immature in some ways maybe they don't respond to your texts sometimes for a whole day they kind of leave you hanging because maybe they have a hobby that they're really into and they don't respond to you immediately or maybe their voice is actually a little bit annoying it wasn't what you expected it to be like when you actually were talking to them you know their voice was kind of squeaky or something and you'd never heard it before and now you're hearing it and you're like H I don't really like that and then they actually aren't maybe as smart as you expected them to be you know maybe you're talking to them about some sort of complicated topic and they're just not really getting it and you're like what like I thought that they were going to be so smart they looked so smart and witty from across the room like what's going on but yet they are a good person in a lot of ways they're not necessarily doing anything wrong but they're just not living up to the expectation that you set this is another example of setting an unrealistic expectation for someone that we don't know"}, {"part": 4, "start": 927, "label": "15:27", "text": "and last but not least when it comes to making friends this can also happen you see some kids a friend group maybe from across the room maybe at work okay maybe you know you're at work and you see this cool group of people at lunch sitting together and they all have cool outfits maybe and they're kind of a cool friend group and they just seem so laid-back and chill and nonchalant Good Vibes you know you're like wow what a Cool vibe friend group and then maybe in reality you actually join the friend group you become friends with everybody and you know the conversations you have with them are are cool but they're maybe kind of boring and maybe you get to know them and you see that they actually don't have good taste in some stuff maybe their outfits are really cool but then their music taste is awful but you assumed their music taste would be amazing because their outfits were cool and usually if people have good taste in clothes they have good taste in music and they just aren't really what you thought and maybe they're even decent friends but they just aren't what you thought they were going to be this is another example of setting your expectations too high for people that you don't even know"}, {"part": 5, "start": 1211, "label": "20:11", "text": "we have to leave some room for error for people now obviously we can't leave too much room right this is when things get complicated okay we have to leave some room for error for people but we can't leave too much room now anything that's like this where it's like the line is blurred is confusing and there's no perfect way to explain where the line is right between leaving a healthy amount of room for people to grow and evolve and become better people versus putting your foot down and saying I'm not tolerating this Behavior you messed up way too big time and it's over you know what I mean like I can't have you in my life the line is blurred but I think it's important to set your deal breakers in your mind so that you can refer to them in moments when you're trying to figure out whether or not something is a deal breaker if somebody disrespects you if somebody hurts you bad in some way if somebody breaks the law if somebody puts you in danger if somebody takes advantage of you you know if someone does something really bad it's obvious like it's obvious that that's a deal breaker it's a little bit more obvious at times to call those things out I'm not saying that it's easier all the time because there can be relationships in our lives that sort of cause us to become blind to certain things but for the most part those things are easier to call out it's when we set our expectations too high and don't leave any room for error that maybe we need to alter the expectations that we said"}, {"part": 6, "start": 1527, "label": "25:27", "text": "the truth is humans are flawed all humans are flawed doesn't matter if it's a celebrity or the president of the United States or your doctor or your therapist or your significant other or your priest at your church I it doesn't matter every single human being is flawed and at times we can convince ourselves that people are not flawed that certain people are not flawed you know especially when someone's on a pedestal you know when we're young we put our parents on a pedestal we think that they can do no wrong when we're super involved in a religion we can believe that our leader of the church can do no wrong at times when we're dating somebody and we're just so infatuated by them we can start to believe that they can do no wrong but the truth is across the board everyone is flawed and it's inevitable that at some point someone that you put on a pedestal will disappoint you someone that you set high expectations for will disappoint you and I think at times it's okay to be disappointed even if you set your expectations too high and even if they never had a chance to live up to your expectations I think at times it is okay to feel disappointed even when you did set your expectations too high because that's a human emotion to feel but I think what's really important is what's your next step are you going to find a way to forgive them to see the humanity in them to give them room to become better are you going to communicate with them and explain to them why you're disappointed in them and hopefully help them in their growing process or are you just going to walk away because you're disappointed and you just don't even want to keep trying it's your right to to make whichever decision that you want to make and at the end of the day you know nobody can say that that decision is wrong the line is so blurry between what's a deal breaker and what's not at times that I can't write out a specific formula for how to handle the situation properly but I think as long as you have in mind that everyone is flawed and that everyone's going to disappoint you at some point and that that's okay and that in a lot of scenarios that is an opportunity for both parties to grow and both parties to become better people then I think that's a really good place to be as long as you're still protecting yourself from really bad behavior I mean that's why just gets so messy you know cuz it's like what is bad behavior some bad behavior is obvious some bad behavior is a little bit harder to pinpoint\n\nthe other thing is not everyone is like you you know not everyone was raised like you not everyone has had the experiences that you've had and so naturally your moral compass your list of priorities your nature like your personality and your nature and your I feel like everybody's particular makeup you know the combination of morality and values and priorities and personality I feel like everybody's makeup is like a thumb print you know it's they're all different there might be two that are similar but they're never exactly the same it's like a snowflake no two snowflakes are ever exactly the same the same personalities are like that and so a lot of times we can set an unrealistic expectation that people are going to be just like us you know they're going to handle situations like we would they're going to treat us how we treat others and the truth is is that as much as it would make life easy if that was true that actually is kind of an unrealistic expectation because all of our makeups are so different the way that we function is unique to us and so we can't expect somebody else to match that because it's impossible we are all individuals with our own set of life experience and set of morals and values and traits and because no two are the same it is unrealistic to expect other people to behave in the same way you would in all situations"}, {"part": 7, "start": 1802, "label": "30:02", "text": "I think the key with all of this is a level of mindfulness I mean me and my promotion of mindfulness okay but it is true a certain level of reflection is necessary to distinguish whether or not we're disappointed in somebody for a rational reason or for an irrational reason and the only way to figure that out is to reflect and maybe even to talk about it with somebody and maybe even to journal about it but to somehow figure it out because it is a complicated thing to navigate and it can be easy to convince yourself that your unrealistic expectations are realistic but I think it is a challenge that's worth taking on because it's not fun to have unrealistic expectations about people it's not fun you know not only are other people being rejected by you possibly but also you are suffering on a personal level I would argue the one who suffers most from unreal IC expectations are actually the person who has the expectations the other person who was expected to live up to set expectations probably will have an easier time moving on from I mean I guess that's unfair to assume but I would argue that the H of unrealistic expectations is the one who suffers most because if you're expecting too much out of people all the time you will constantly be left disappointed you know expectation equals disappointment this is like something every therapist will tell you you know when you expect things you will end up disappointed when you're open-minded about what comes to you you will be left in a much happier head space regardless of the outcome constantly being disappointed in other people will leave you feeling unhappy it'll leave you feeling a sense of hopelessness it will make you miserable because you'll feel like everyone in the world sucks you know when in reality that's actually not true it's just that everyone in the world is not perfect like you wanted them to be and in a way that's sort of you're doing you know the way you see the world is not not based on the world itself always at times we can convince ourselves that something is true and then we can start to see the world in that way so if you set your expectations too high and then nobody lives up to those expectations and so you're constantly disappointed in the people around you you might start to believe that everybody sucks because that's the world that you've created but if you lower your expectations to a point that's more realistic and you're more open-minded about people's behavior and who they are as people you'll find that you're much happier in a lot of ways because even when you do get disappointed it's much less of a blow to you because you didn't expect anything to begin with you were like eh we'll see what happens I don't know I don't know what this person's going to be like or you know this person's personality is ever changing and they could bring a new side of them to the table today I don't know and if you're constantly just open-minded and sort of flexible then in a weird way it's just much easier to be accepting of whatever they end up being you know what I'm saying okay now I'm getting now I'm like getting a little wordy okay my brain is starting to hurt from this\n\nI also think that you know setting expectations too high for other people can be a sign of some issue in your mind it could be a sign that you're relying on external sources for your happiness when you're your own source of Happiness it's much easier to be resilient to the world around you and to the people around you because your foundation is so solid and it's within you you are in control of it but when you put the Power into other people and you expect them to behave a certain way which will then result in your happiness then you're bound to be miserable if your happiness is in your hands and your contentment is in your hands then you're much less riing on other people's behaviors or whether or not they reach your expectation because you're already content with you so it's much less of a blow if they disappoint you it's much less of a blow if they make a little mistake or they're not what you expected them to be because you're not as emotionally invested because they're not providing you a sense of Happiness\n\nI'll give you an example of this let's say you're in a relationship with someone and you have a lot of expectations for them because subconsciously you're relying on them for your happiness you know you expect them to text you every morning and every night and say good morning and good night and you expect them to answer their phone every time you call them and you expect them to surprise you with flowers and and surprise you with little dates on the beach like once a week you have all these expectations that they're going to spoil you in a certain way and they're going to shower you with attention but in reality they don't do that okay sometimes they don't text you before bed sometimes a month goes by and you guys don't have time to go on a date sometimes they don't surprise you to pick you up at the airport when you land from a flight you know sometimes they don't fulfill those fantasy right and whenever they don't fulfill one of those expectations you are so upset okay let's say one night you don't get a good night text from your significant other and again you expect them to right because you think that that's the right thing to do and yet you're not telling them that you have this expectation you're just expecting it and they don't text you good night and you're waiting to go to sleep for them to text you good night first because you want them to do it first then they don't do it and you're miserable the next morning they text you and they're like oh my God sorry I fell asleep how are you good morning and you're like oh okay well like that was good but they didn't text me like why didn't they text me last night and you're pissed at them and you're upset and you're disappointed and you're mad when in reality expecting somebody to text you good morning and good night every single day is kind of an unrealistic expectation without some level of communication you know that might not be somebody's communication style like for example I don't always text people significant others friends parents I don't always text people before I go to sleep but I know some people who expect that out of their significant other yet if they never asked for it and they never communicated that that was a priority for them they just expected it then of course they're going to be left disappointed and I think this is just a great example of how unrealistic expectations will leave you miserable all the time because you were weirdly subconsciously relying on that good night text to bring you a sense of happiness and you know I have to admit I've been like this before my first relationship especially I felt like I relied on them completely for my happiness their attention and their praise and their compliments to me like that was like my oxygen so toxic but that was my oxygen okay like I needed that and I had incredibly high expectations for them and when they didn't live up to those expectations I was beside myself I was a mess I was miserable I couldn't function because all of my happiness relied on them meeting my EXP expectations and it was this game in my head constantly like are they going to meet my expectations today now what's interesting about that situation was I do feel like to a certain extent they actually set the expectation because in the beginning of the relationship they treated me so well you know in a way like they were like so above and beyond and then it all stopped right I think a lot of people experienced that so in a way yeah they sort of set that expectation but in another way I set that expectation too because I sort of took what they gave me in the beginning of the relationship and decided that it was going to be like that forever when in reality the honeymoon phase of a relationship is always going to be filled with more emotion and and more attention and all of this listen I'm not saying that that was a good situation for me or whatever like I'm not saying that that was like that was not a good relationship okay but I will take responsibility for my part in it and say yeah like my a lot of my happiness relied on them at the time and my expectations were set way too high for them in a way that they were never going to be able to meet"}, {"part": 8, "start": 2127, "label": "35:27", "text": "I think there are a few things that you can do to try to maintain healthy expectations for people obviously as I've already said number one is being mindful constantly checking in with yourself on what you expect from others and asking yourself where the expectations are coming from whether or not they're realistic whether or not you would even be able to fulfill the expectations that you're setting for others Etc checking in with yourself and asking yourself questions I think is one of the best things you can do but also I think taking your preconceived ideas about a person with a grain of salt is key as well we all have preconceived ideas about people we know and people we don't know and those ideas can create unrealistic expectations very easily and so I think if we remember that nothing is said in stone and we take our preconceived ideas with a grain of salt and be open to the idea that our preconceived ideas might end up being wrong eventually in some way we might be proven Wrong by them we might get disappointed by them then we're so much less likely to be disappointed because we're sort of anticipating any outcome I also think it's so huge to be open-minded when it comes to your perception of somebody you know be open to letting it evolve and change over time\n\nI also think unrealistic expectations lack a level of empathy when someone doesn't live up to your expectations try to find empathy inside of you somewhere and empathize with the person for a minute but you might empathize with them and find wait a minute maybe they're struggling in their life right now and I don't know about it and that's why they behaved in the way that they did that I didn't like or maybe they weren't raised in a way where they learned how to behave a certain way or maybe they're just not wired the same way I am and so they didn't automatically behave in the way I expected them to you know when you empathize with someone you're able to sort of look deeper into what the root of something is and you can't do that when you're just looking on the surface level like let's go back to my Grandma example from earlier you know Grandma yells at you for the first time ever and she's always this sweet angel and it's just so weird okay but the reason why she was on edge was because she got $50,000 stolen from her from the bank okay that's why she was she freaked out okay that's why she was in a bad mood from the surface level you might think well grandma sucks now [ __ ] grandma I don't [ __ ] it [ __ ] grandma but then in reality it's like no she's going through something and you never even asked Grandma what she's going through to ask why she exploded with anger in a way that was out of character you know what I'm saying before jumping to conclusions it's important to empathize with others and also to communicate with them if it makes sense to ask them like hey why did you do this or why are you like this or whatever it never hurts to communicate respectfully and it never hurts to empathize even if you come to a conclusion that you're done with somebody they're out of your life you're done with them it always makes sense to empathize first at least for a moment\n\nand last but not least focus on being the source of your own fulfillment and happiness now I know happiness is complicated right because happiness is such an abstract complicated thing it's so not easy to describe or to I don't know there's a lot of talk about happiness right like be the source of your own happiness now I think we all know what that means right like finding fulfillment within yourself not searching externally for happiness but happiness is complicated because it's not a a constant in our lives it's always coming and going and the source of it is always a little mysterious to us you know but I think we all kind of know what I mean when I say to focus on being the source of our own happiness and fulfillment like we have the ability to lean on ourselves for emotional fulfillment it's not easy to do that it takes a lot of mindfulness and practice and growing to get to a place like that but it's absolutely possible and I think making that a goal for yourself you know making it a goal to not rely on others as a source of Happiness can be so helpful when it comes to keeping the expectations that we have for people realistic when you are the source of your own fulfillment and happiness you're much less likely to create unrealistic expectations for other people I don't know you guys that's just freaking me okay that's just me I'm literally sweating my ass off oh my God why am I sweating like I don't know I'm sweating I'm totally sweating right now well I'm actually I know I am sweating actually it's because my light that I used to film the podcast if you're watching the video version of this episode then you can see me and I'm properly well lit by a professional light and that light gets really hot and I'm wearing a sweater so I'm just sweating"}, {"part": 9, "start": 2421, "label": "40:21", "text": "but also funny story so I was at the nail salon yesterday and I was like okay I want this sort of creamy yellow color like that's what I want this week creamy yellow color and so my nail artist goes and gets the color right and I look at the bottle and the name of the nail polish is blinded by the ring light and I'm like this is a little bit too [ __ ] real for me today babe this is a little too real for me because I really am just blinded by the freaking ring light like what am I doing right now I'm blinded by the ring light okay there's a well it's not exactly a ring light but there is something very similar to a ring light lighting me right now blinding me and so this nail color is just so fitting but I am I am embarrassed by it the nail color names are getting a little bit too real they're getting a little bit too current anyway thank you all for listening thank you all for hanging out as always please let me know what you think you can tweet me at AG podcast or you can message me on Instagram at anything goes you can follow me on Instagram if you want to see me as a person at Emma Chamberlain you can check out my coffee company chamberling coffee.com use code ag-15 for a little discount you can listen to new episodes of anything goes every Thursday and every Sunday come and hang out whenever you want okay my arms are wide open for you come hang out whenever I'm always here ready to hang okay and that's all I have for today I love and appreciate all of you and I will talk to you soon I need to turn off my ring light okay love you all\n\n---"}];
 const KEY = 'emma-listening-v1';
 let state = JSON.parse(localStorage.getItem(KEY) || '{}');
-state.done = state.done || {}; state.memos = state.memos || {}; state.highlights = state.highlights || {};
-state.current = state.current || 1; state.hidden = !!state.hidden;
+state.done = state.done || {}; state.memos = state.memos || {}; state.highlights = state.highlights || {}; state.dictation = state.dictation || {};
+state.current = state.current || 1; state.hidden = !!state.hidden; state.rate = state.rate || 1;
 const $ = id => document.getElementById(id);
 function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
-function seek(sec){
-  $('yt').contentWindow.postMessage(JSON.stringify({event:'command',func:'seekTo',args:[sec,true]}), '*');
-  $('yt').contentWindow.postMessage(JSON.stringify({event:'command',func:'playVideo',args:[]}), '*');
-}
+function fmt(sec){ sec = Math.max(0, Math.floor(sec)); return Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0'); }
 function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ---------- YouTube player (IFrame API) ---------- */
+let player = null, playerReady = false, pendingSeek = null;
+let loopA = null, loopB = null, loopOn = false;
+function onYouTubeIframeAPIReady(){
+  player = new YT.Player('player', {
+    videoId: 'CB1Qygf8aes',
+    playerVars: {rel: 0, playsinline: 1, origin: location.origin},
+    events: { onReady: () => { playerReady = true; player.setPlaybackRate(state.rate); markRate(); if (pendingSeek !== null){ player.seekTo(pendingSeek, true); pendingSeek = null; } } }
+  });
+}
+(function loadAPI(){
+  const tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(tag);
+  setTimeout(() => {
+    if (!playerReady) {
+      const wrap = document.querySelector('.player');
+      wrap.innerHTML = '<iframe src="https://www.youtube.com/embed/CB1Qygf8aes?enablejsapi=1&rel=0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen title="anything goes video"></iframe>';
+      document.querySelectorAll('.controls .cbtn').forEach(b => { b.disabled = true; b.style.opacity = .45; });
+      $('timeStatus').textContent = '簡易プレーヤー表示中（ループ・速度は使えません）';
+    }
+  }, 7000);
+})();
+function curTime(){ return (playerReady && player && player.getCurrentTime) ? player.getCurrentTime() : 0; }
+function seek(sec){
+  if (playerReady && player) { player.seekTo(sec, true); player.playVideo(); }
+  else pendingSeek = sec;
+}
+setInterval(() => {
+  if (!playerReady || !player) return;
+  const t = curTime();
+  $('timeStatus').textContent = fmt(t);
+  if (loopOn && loopA !== null && loopB !== null && t >= loopB) player.seekTo(loopA, true);
+}, 300);
+$('back10').onclick = () => { if (playerReady) player.seekTo(Math.max(0, curTime() - 10), true); };
+$('fwd10').onclick = () => { if (playerReady) player.seekTo(curTime() + 10, true); };
+function loopLabel(){
+  $('loopStatus').textContent = (loopA === null && loopB === null) ? '未設定' :
+    'A ' + (loopA === null ? '—' : fmt(loopA)) + ' → B ' + (loopB === null ? '—' : fmt(loopB)) + (loopOn ? '（ループ中）' : '');
+  $('loopToggle').textContent = loopOn ? 'ループ ON' : 'ループ OFF';
+  $('loopToggle').classList.toggle('on', loopOn);
+}
+$('setA').onclick = () => { loopA = curTime(); loopLabel(); };
+$('setB').onclick = () => { loopB = curTime(); if (loopA !== null && loopB !== null && loopB > loopA) loopOn = true; loopLabel(); };
+$('loopToggle').onclick = () => { if (loopA !== null && loopB !== null) { loopOn = !loopOn; loopLabel(); } };
+$('loopClear').onclick = () => { loopA = loopB = null; loopOn = false; loopLabel(); };
+function markRate(){ document.querySelectorAll('.rate').forEach(b => b.classList.toggle('on', parseFloat(b.dataset.rate) === state.rate)); }
+document.querySelectorAll('.rate').forEach(b => b.addEventListener('click', () => {
+  state.rate = parseFloat(b.dataset.rate); save(); markRate();
+  if (playerReady) player.setPlaybackRate(state.rate);
+}));
+
+/* ---------- highlights ---------- */
+let diffMode = false;
 function getHL(){ return (state.highlights[state.current] || []).slice().sort((a,b)=>a.start-b.start); }
 function setHL(list){ state.highlights[state.current] = list; save(); }
 function subtractHL(list, start, end){
@@ -133,6 +228,52 @@ function renderScriptText(){
   html += esc(text.slice(pos));
   $('script').innerHTML = html;
 }
+
+/* ---------- dictation diff ---------- */
+function norm(w){ return w.toLowerCase().replace(/[^a-z0-9']/g,''); }
+function tokens(text){ return text.split(/\s+/).filter(t => t.length); }
+function diffWords(scriptText, typedText){
+  const S = tokens(scriptText), T = tokens(typedText);
+  const sN = S.map(norm), tN = T.map(norm);
+  const n = S.length, m = T.length;
+  const dp = [];
+  for (let i = 0; i <= n; i++){ dp.push(new Uint32Array(m + 1)); }
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    dp[i][j] = (sN[i] === tN[j]) ? dp[i+1][j+1] + 1 : Math.max(dp[i+1][j], dp[i][j+1]);
+  const ops = []; let i = 0, j = 0, matched = 0;
+  while (i < n && j < m){
+    if (sN[i] === tN[j]) { ops.push({t:'eq', w:S[i]}); i++; j++; matched++; }
+    else if (dp[i+1][j] >= dp[i][j+1]) { ops.push({t:'miss', w:S[i]}); i++; }
+    else { ops.push({t:'extra', w:T[j]}); j++; }
+  }
+  while (i < n) { ops.push({t:'miss', w:S[i]}); i++; }
+  while (j < m) { ops.push({t:'extra', w:T[j]}); j++; }
+  return {ops: ops, matched: matched, total: n};
+}
+$('checkBtn').onclick = () => {
+  const p = PARTS.find(x => x.part === state.current);
+  const typed = $('dict').value.trim();
+  if (!typed) { $('score').textContent = 'まず聞き取れた内容を書いてから押してね。'; return; }
+  const r = diffWords(p.text, typed);
+  diffMode = true;
+  $('script').classList.remove('hidden');
+  $('script').innerHTML = r.ops.filter(o => o.t !== 'extra').map(o =>
+    o.t === 'miss' ? '<span class="miss">' + esc(o.w) + '</span>' : esc(o.w)).join(' ');
+  const extras = r.ops.filter(o => o.t === 'extra').map(o => o.w);
+  $('score').textContent = '拾えた単語： ' + r.matched + ' / ' + r.total + '（' + Math.round(r.matched / r.total * 100) + '%）　赤い単語が拾えなかったところ';
+  $('extras').textContent = extras.length ? 'スクリプトにないのに書いた単語（聞き間違い候補）： ' + extras.join(' ') : '';
+  $('resetViewBtn').style.display = '';
+  hideHLBar();
+};
+$('resetViewBtn').onclick = () => {
+  diffMode = false;
+  $('score').textContent = ''; $('extras').textContent = '';
+  $('resetViewBtn').style.display = 'none';
+  renderScript();
+};
+$('dict').addEventListener('input', e => { state.dictation[state.current] = e.target.value; save(); });
+
+/* ---------- parts / rendering ---------- */
 function renderParts(){
   const wrap = $('parts'); wrap.innerHTML = '';
   PARTS.forEach(p => {
@@ -148,6 +289,8 @@ function renderParts(){
 }
 function renderScript(){
   const p = PARTS.find(x => x.part === state.current);
+  diffMode = false;
+  $('score').textContent = ''; $('extras').textContent = ''; $('resetViewBtn').style.display = 'none';
   $('partTitle').textContent = 'Part ' + p.part;
   $('partTs').textContent = '▶ ' + p.label;
   renderScriptText();
@@ -155,13 +298,16 @@ function renderScript(){
   $('hiddenNote').classList.toggle('on', state.hidden);
   $('toggleBtn').textContent = state.hidden ? 'スクリプトを表示する' : 'スクリプトを隠して聞く';
   $('memo').value = state.memos[p.part] || '';
+  $('dict').value = state.dictation[p.part] || '';
   $('doneCheck').checked = !!state.done[p.part];
   hideHLBar();
 }
 function renderAll(){ renderParts(); renderScript(); }
-/* ---- highlight selection handling ---- */
+
+/* ---------- highlight selection ---------- */
 let pendingRange = null;
 function currentSelection(){
+  if (diffMode) return null;
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
   const range = sel.getRangeAt(0);
@@ -202,6 +348,7 @@ $('hlbar').querySelectorAll('button').forEach(btn => {
 $('toggleBtn').onclick = () => { state.hidden = !state.hidden; save(); renderScript(); };
 $('memo').addEventListener('input', e => { state.memos[state.current] = e.target.value; save(); });
 $('doneCheck').addEventListener('change', e => { state.done[state.current] = e.target.checked; save(); renderParts(); });
+loopLabel(); markRate();
 renderAll();
 </script>
 </body>
