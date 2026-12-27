@@ -79,6 +79,8 @@
     <div class="controls">
       <div class="row">
         <span class="label">移動</span>
+        <button type="button" class="cbtn" id="playBtn">▶ 再生</button>
+        <button type="button" class="cbtn" id="pauseBtn">⏸ 停止</button>
         <button type="button" class="cbtn" id="back10">⏪ 10秒戻る</button>
         <button type="button" class="cbtn" id="fwd10">10秒進む ⏩</button>
         <span class="status" id="timeStatus">0:00</span>
@@ -182,6 +184,8 @@ setInterval(() => {
   $('timeStatus').textContent = fmt(t);
   if (loopOn && loopA !== null && loopB !== null && t >= loopB) player.seekTo(loopA, true);
 }, 300);
+$('playBtn').onclick = () => { if (playerReady) player.playVideo(); };
+$('pauseBtn').onclick = () => { if (playerReady) player.pauseVideo(); };
 $('back10').onclick = () => { if (playerReady) player.seekTo(Math.max(0, curTime() - 10), true); };
 $('fwd10').onclick = () => { if (playerReady) player.seekTo(curTime() + 10, true); };
 function loopLabel(){
