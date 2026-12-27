@@ -97,7 +97,9 @@
         <button type="button" class="cbtn rate" data-rate="0.75">0.75倍</button>
         <button type="button" class="cbtn rate" data-rate="0.9">0.9倍</button>
         <button type="button" class="cbtn rate on" data-rate="1">1倍</button>
+        <button type="button" class="cbtn rate" data-rate="1.15">1.15倍</button>
         <button type="button" class="cbtn rate" data-rate="1.25">1.25倍</button>
+        <span class="status" id="rateStatus"></span>
         <button type="button" class="cbtn rate" data-rate="1.5">1.5倍</button>
       </div>
     </div>
@@ -154,7 +156,7 @@ function onYouTubeIframeAPIReady(){
   player = new YT.Player('player', {
     videoId: 'CB1Qygf8aes',
     playerVars: {rel: 0, playsinline: 1, origin: location.origin},
-    events: { onReady: () => { playerReady = true; player.setPlaybackRate(state.rate); markRate(); if (pendingSeek !== null){ player.seekTo(pendingSeek, true); pendingSeek = null; } } }
+    events: { onReady: () => { playerReady = true; player.setPlaybackRate(state.rate); markRate(); setTimeout(showRate, 500); if (pendingSeek !== null){ player.seekTo(pendingSeek, true); pendingSeek = null; } } }
   });
 }
 (function loadAPI(){
@@ -193,9 +195,10 @@ $('setB').onclick = () => { loopB = curTime(); if (loopA !== null && loopB !== n
 $('loopToggle').onclick = () => { if (loopA !== null && loopB !== null) { loopOn = !loopOn; loopLabel(); } };
 $('loopClear').onclick = () => { loopA = loopB = null; loopOn = false; loopLabel(); };
 function markRate(){ document.querySelectorAll('.rate').forEach(b => b.classList.toggle('on', parseFloat(b.dataset.rate) === state.rate)); }
+function showRate(){ if (playerReady && player && player.getPlaybackRate) $('rateStatus').textContent = '実際の速度: ' + player.getPlaybackRate() + '倍'; }
 document.querySelectorAll('.rate').forEach(b => b.addEventListener('click', () => {
   state.rate = parseFloat(b.dataset.rate); save(); markRate();
-  if (playerReady) player.setPlaybackRate(state.rate);
+  if (playerReady) { player.setPlaybackRate(state.rate); setTimeout(showRate, 400); }
 }));
 
 /* ---------- highlights ---------- */
