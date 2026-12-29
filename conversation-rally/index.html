@@ -61,6 +61,13 @@
   <div class="row" style="margin-top:12px;">
     <button class="primary" id="random-btn">ランダム1問（フリーラリー）</button>
   </div>
+  <h2 style="margin-top:18px;">場面シナリオを読み込む</h2>
+  <p class="small">やりたい場面を日本語でAI（MicaやGPT）に言うと、場面シナリオのデータがもらえる。それをここに貼ると、自分のシナリオとして何度でも練習できる。形式はJSON：{"title":"場面名","level":"ふつう","desc":"説明","turns":[{"speaker":"Paige","partner":"相手のセリフ","target":["react","ask"],"hint":"狙いのヒント","models":["返しの例"]}]}</p>
+  <textarea id="import-text" placeholder="ここにシナリオJSONを貼る" style="min-height:90px;"></textarea>
+  <div class="row" style="margin-top:8px;">
+    <button id="import-btn">このシナリオを追加</button>
+    <span class="small" id="import-note"></span>
+  </div>
   <p class="stat" id="history-stat"></p>
   <p class="small">聞く練習はこちら → <a href="../emma-listening/">Emmaリスニング</a></p>
 </div>
@@ -72,7 +79,7 @@
   </div>
   <div class="progress"><div id="progress-bar"></div></div>
   <div class="partner-box">
-    <div class="partner-label">相手（音声で聞くのが基本。詰まったら英文を見てOK）</div>
+    <div class="partner-label" id="partner-label">相手（音声で聞くのが基本。詰まったら英文を見てOK）</div>
     <div class="partner-text hidden-text" id="partner-text">●●●●●●</div>
     <div class="small" id="speak-status"></div>
   </div>
@@ -111,7 +118,8 @@
 
 <script>
 const LS_KEY = 'conversation-rally-v1';
-const store = JSON.parse(localStorage.getItem(LS_KEY) || '{"sessions":[]}');
+const store = JSON.parse(localStorage.getItem(LS_KEY) || '{"sessions":[],"custom":[]}');
+if(!store.custom) store.custom=[];
 function saveStore(){ localStorage.setItem(LS_KEY, JSON.stringify(store)); }
 
 const SCENARIOS = [
@@ -137,6 +145,21 @@ const SCENARIOS = [
    { partner:"It really was. Are you doing anything fun this weekend?", target:['answer','ask'], hint:'自分の予定を言って、相手にも聞き返す', models:["I'm going out with my girlfriend on Saturday. How about you?","Not much, probably just studying. What about you?"] },
    { partner:"I'm just gonna stay home and play games, probably.", target:['react','ask'], hint:'「いいね、リラックスできそう」＋何のゲームか聞く', models:["That sounds relaxing. What games are you playing these days?","Nice. What are you gonna play?"] },
    { partner:"Mostly Mario Kart with friends online.", target:['react'], hint:'反応して軽く締める', models:["Oh nice, Mario Kart is always fun. Maybe I'll join sometime.","That sounds fun! Are you good at it?"] }
+ ]},
+ { id:'dog', title:'場面：彼女が犬の話をする', level:'ふつう', desc:'Harutoのリクエスト場面。彼女がペットの犬について楽しそうに話す。', turns:[
+   { speaker:'Paige', pitch:1.1, partner:"Okay, so my dog did the funniest thing this morning.", target:['react','ask'], hint:'「何したの？」と続きを促すのが自然な入り方', models:["What did he do?","Really? What happened?"] },
+   { speaker:'Paige', pitch:1.1, partner:"He tried to chase a squirrel, but he ran straight into the screen door. He just stood there, totally confused.", target:['react','echo'], hint:'screen door か confused を拾って、犬の心配をする', models:["Oh no, poor guy. Was he okay?","Into the screen door? That's so funny."] },
+   { speaker:'Paige', pitch:1.1, partner:"Yeah, he's fine. He does stuff like that all the time. He's not the smartest dog, but he's so sweet.", target:['react','ask'], hint:'sweet に反応して、年齢を聞く', models:["He sounds adorable. How old is he?","That's cute. What's his name?"] },
+   { speaker:'Paige', pitch:1.1, partner:"He just turned five. I've had him since he was a tiny little puppy.", target:['react','echo'], hint:'puppy の頃から、を拾って反応＋写真の話へ', models:["Since he was a puppy? That's so sweet. Do you have pictures?","Five years is a long time. He must feel like family."] },
+   { speaker:'Paige', pitch:1.1, partner:"Of course! I have like a thousand pictures of him on my phone. Look at this one, this is my favorite.", target:['react'], hint:'写真を見て率直に反応する', models:["Oh my god, he's so cute. Look at those ears!","That's a great picture. He looks so happy."] },
+   { speaker:'Paige', pitch:1.1, partner:"Right? He's basically my baby. You should come meet him sometime, I think he'd love you.", target:['react','answer'], hint:'誘いを受けて、気持ちを言う', models:["I'd love to! I'm a little nervous, but I really wanna meet him.","That sounds fun. When can I come?"] }
+ ]},
+ { id:'thanksgiving', title:'場面：Thanksgivingのご飯の話（2人）', level:'むずかしめ', desc:'彼女とその友達が話している所に入っていく、グループ会話の練習。セリフは長め。', turns:[
+   { speaker:'Friend', pitch:0.85, partner:"I'm so excited for Thanksgiving this year. My mom is making her famous mashed potatoes again, and I swear I could eat the whole bowl by myself.", target:['react','ask'], hint:'mashed potatoes を拾って、他に何が出るか聞く', models:["That sounds amazing. What else does she make?","The whole bowl? They must be really good."] },
+   { speaker:'Paige', pitch:1.1, partner:"We're doing a turkey, obviously, and my grandma always brings pumpkin pie. She makes like three of them, because everyone fights over the last slice.", target:['react','echo'], hint:'pumpkin pie が3つ、という所に反応する', models:["Three pumpkin pies? That's a lot. Do you help with the cooking?","Everyone fights over it? It must be that good."] },
+   { speaker:'Friend', pitch:0.85, partner:"Last year I tried to help in the kitchen and I burned the rolls. Like, completely black. I was officially banned from helping this year.", target:['react','echo'], hint:'banned（出禁）を拾って笑うのが正解の空気', models:["You got banned? That's so funny. What did your mom say?","Completely black? Oh no, that's bad."] },
+   { speaker:'Paige', pitch:1.1, partner:"This year I'm just in charge of drinks and setting the table. Much safer for everyone, honestly.", target:['react','ask'], hint:'安全な役割、に乗って、開始時間を聞く', models:["That's safer for everyone. What time does dinner start?","Good plan. What drinks are you gonna get?"] },
+   { speaker:'Friend', pitch:0.85, partner:"Around four, usually. Hey Haruto, you should come if you're free. There's always way too much food, and my mom loves feeding new people.", target:['react','answer'], hint:'誘われた。お礼＋行く気持ちを言う', models:["Really? I'd love to come. Thank you for inviting me!","That sounds great. Are you sure it's okay?"] }
  ]}
 ];
 
@@ -178,6 +201,19 @@ function renderMenu(){
     b.onclick=()=>startScenario(sc,false);
     list.appendChild(b);
   });
+  store.custom.forEach(sc=>{
+    const row=document.createElement('div');
+    row.style.display='flex'; row.style.gap='8px'; row.style.alignItems='stretch'; row.style.marginBottom='8px';
+    const b=document.createElement('button');
+    b.className='scenario-btn'; b.style.flex='1'; b.style.marginBottom='0';
+    b.innerHTML='<span class="lv">'+(sc.level||'マイシナリオ')+'</span> '+sc.title+' <span class="done-badge">マイシナリオ</span><span class="desc">'+(sc.desc||'')+'（'+sc.turns.length+'往復）</span>';
+    b.onclick=()=>startScenario(sc,false);
+    const del=document.createElement('button');
+    del.textContent='削除';
+    del.onclick=()=>{ if(confirm('このシナリオを削除しますか？')){ store.custom=store.custom.filter(x=>x.id!==sc.id); saveStore(); renderMenu(); } };
+    row.appendChild(b); row.appendChild(del);
+    list.appendChild(row);
+  });
   const total = store.sessions.length;
   const last = store.sessions[store.sessions.length-1];
   document.getElementById('history-stat').textContent = total? ('これまでのセッション: '+total+'回'+(last?(' / 最終: '+last.date):'')) : 'まだセッション記録はない。まず1つやってみよう。';
@@ -187,13 +223,14 @@ function pickVoice(){
   const vs = speechSynthesis.getVoices();
   return vs.find(v=>/en[-_]US/i.test(v.lang)) || vs.find(v=>/^en/i.test(v.lang)) || null;
 }
-function speak(text){
+function speak(text, pitch){
   const st=document.getElementById('speak-status');
   try{
     speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(text);
     u.lang='en-US';
     const v=pickVoice(); if(v) u.voice=v;
+    u.pitch = pitch || 1;
     u.rate=parseFloat(document.getElementById('rate-sel').value);
     u.onstart=()=>{ st.textContent='再生中…'; };
     u.onend=()=>{ st.textContent='再生しました。もう一度聞くこともできます。'; };
@@ -231,7 +268,8 @@ function showTurn(){
   document.getElementById('models').innerHTML='';
   document.getElementById('next-btn').style.display='none';
   document.getElementById('submit-btn').disabled=false;
-  speak(turn.partner);
+  document.getElementById('partner-label').textContent = (turn.speaker ? '相手：'+turn.speaker+'（音声で聞くのが基本。詰まったら英文を見てOK）' : '相手（音声で聞くのが基本。詰まったら英文を見てOK）');
+  speak(turn.partner, turn.pitch);
   ans.focus();
 }
 
@@ -310,7 +348,7 @@ function quit(){
   renderMenu();
 }
 
-document.getElementById('speak-btn').onclick=()=>{ if(current) speak(current.scenario.turns[current.idx].partner); };
+document.getElementById('speak-btn').onclick=()=>{ if(current){ const t=current.scenario.turns[current.idx]; speak(t.partner, t.pitch); } };
 document.getElementById('show-text-btn').onclick=()=>{
   if(!current) return;
   const pt=document.getElementById('partner-text');
@@ -323,6 +361,31 @@ document.getElementById('quit-btn').onclick=quit;
 document.getElementById('random-btn').onclick=()=>{
   const p = RANDOM_POOL[Math.floor(Math.random()*RANDOM_POOL.length)];
   startScenario({ id:'random', title:'フリーラリー（ランダム1問）', turns:[{ partner:p.partner, target:['react','ask'], hint:'反応して、質問を1つ返すのが基本形', models:p.models }] }, true);
+};
+
+// Import custom scenario (JSON generated by an AI from a scene description)
+document.getElementById('import-btn').onclick=()=>{
+  const note=document.getElementById('import-note');
+  const raw=document.getElementById('import-text').value.trim();
+  if(!raw){ note.textContent='まずシナリオJSONを貼ってください。'; return; }
+  try{
+    const data=JSON.parse(raw);
+    if(!data.title || !Array.isArray(data.turns) || !data.turns.length) throw new Error('形式が違います');
+    data.turns.forEach(t=>{
+      if(!t.partner) throw new Error('partner がないターンがあります');
+      if(!Array.isArray(t.target) || !t.target.length) t.target=['react','ask'];
+      if(!t.hint) t.hint='反応して、質問を返すのが基本形';
+      if(!Array.isArray(t.models) || !t.models.length) t.models=['(お手本なし)'];
+    });
+    data.id='custom-'+Date.now();
+    store.custom.push(data); saveStore();
+    document.getElementById('import-text').value='';
+    note.textContent='追加しました: '+data.title;
+    renderMenu();
+    toast('シナリオを追加しました');
+  }catch(e){
+    note.textContent='読み込めませんでした。JSONの形式を確認してください（{ } で囲まれたデータ全体を貼る）。';
+  }
 };
 
 // Mic input (Chrome: SpeechRecognition)
