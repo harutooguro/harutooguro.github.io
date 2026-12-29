@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>会話ラリー | Conversation Rally</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; background: #fff; color: #1a1a1a; line-height: 1.6; padding: 16px; max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h1 .accent { color: #c8102e; }
+  .sub { color: #666; font-size: 13px; margin-bottom: 16px; }
+  .card { border: 1px solid #e3e3e3; border-radius: 12px; padding: 16px; margin-bottom: 16px; background: #fff; }
+  .card h2 { font-size: 16px; margin-bottom: 8px; }
+  button { font: inherit; cursor: pointer; border: 1px solid #ccc; background: #f7f7f7; border-radius: 8px; padding: 8px 14px; }
+  button:hover { background: #eee; }
+  button.primary { background: #c8102e; color: #fff; border-color: #c8102e; font-weight: 600; }
+  button.primary:hover { background: #a50d26; }
+  button:disabled { opacity: .45; cursor: default; }
+  select { font: inherit; padding: 6px 8px; border: 1px solid #ccc; border-radius: 8px; }
+  .scenario-btn { display: block; width: 100%; text-align: left; margin-bottom: 8px; padding: 12px 14px; }
+  .scenario-btn .lv { color: #c8102e; font-size: 12px; font-weight: 700; }
+  .scenario-btn .desc { color: #666; font-size: 13px; display: block; }
+  .done-badge { color: #1c7c3c; font-size: 12px; font-weight: 700; }
+  .partner-box { background: #fafafa; border: 1px solid #e3e3e3; border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .partner-label { font-size: 12px; color: #888; margin-bottom: 4px; }
+  .partner-text { font-size: 18px; min-height: 28px; }
+  .partner-text.hidden-text { color: #bbb; letter-spacing: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .target { background: #fdf3f4; border: 1px solid #f3c3cb; border-radius: 8px; padding: 8px 12px; font-size: 14px; margin-bottom: 12px; }
+  .target b { color: #c8102e; }
+  textarea { width: 100%; font: inherit; font-size: 16px; border: 1px solid #ccc; border-radius: 10px; padding: 10px 12px; min-height: 74px; resize: vertical; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+  .chip { font-size: 13px; padding: 5px 10px; border-radius: 999px; background: #fff; border: 1px solid #d5d5d5; }
+  .chip:hover { border-color: #c8102e; color: #c8102e; }
+  .feedback { border-radius: 10px; padding: 12px 14px; margin-top: 12px; font-size: 14px; display: none; }
+  .feedback.show { display: block; }
+  .feedback.ok { background: #f0faf2; border: 1px solid #bfe6cb; }
+  .feedback.mixed { background: #fffaf0; border: 1px solid #f0ddae; }
+  .feedback ul { margin-left: 18px; }
+  .models { margin-top: 10px; background: #f7f7ff; border: 1px solid #d9d9f2; border-radius: 10px; padding: 10px 14px; font-size: 14px; display: none; }
+  .models.show { display: block; }
+  .models div { margin: 2px 0; }
+  .progress { height: 8px; background: #eee; border-radius: 4px; overflow: hidden; margin-bottom: 12px; }
+  .progress > div { height: 100%; background: #c8102e; width: 0%; transition: width .3s; }
+  .bank h3 { font-size: 14px; margin: 12px 0 4px; color: #c8102e; }
+  .stat { font-size: 14px; color: #444; }
+  .small { font-size: 12px; color: #888; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1a1a1a; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; display: none; }
+  .toast.show { display: block; }
+  a { color: #c8102e; }
+</style>
+</head>
+<body>
+<h1>会話<span class="accent">ラリー</span></h1>
+<p class="sub">相手の一言を聞いて、「反応する＋返す」練習。完璧に聞き取るのが目的じゃなく、7割で会話を落とさないのが目的。相手のセリフはシナリオ式（ブラウザの音声で再生）。記録はこのブラウザに保存される。</p>
+
+<div class="card" id="menu-card">
+  <h2>シナリオを選ぶ</h2>
+  <div id="scenario-list"></div>
+  <div class="row" style="margin-top:12px;">
+    <button class="primary" id="random-btn">ランダム1問（フリーラリー）</button>
+  </div>
+  <p class="stat" id="history-stat"></p>
+  <p class="small">聞く練習はこちら → <a href="../emma-listening/">Emmaリスニング</a></p>
+</div>
+
+<div class="card" id="play-card" style="display:none;">
+  <div class="row" style="justify-content:space-between;">
+    <h2 id="play-title" style="margin:0;"></h2>
+    <button id="quit-btn">やめる</button>
+  </div>
+  <div class="progress"><div id="progress-bar"></div></div>
+  <div class="partner-box">
+    <div class="partner-label">相手（音声で聞くのが基本。詰まったら英文を見てOK）</div>
+    <div class="partner-text hidden-text" id="partner-text">●●●●●●</div>
+    <div class="small" id="speak-status"></div>
+  </div>
+  <div class="row">
+    <button id="speak-btn">🔊 もう一度聞く</button>
+    <button id="show-text-btn">英文を見る</button>
+    <label class="small">速度
+      <select id="rate-sel">
+        <option value="0.85">0.85x</option>
+        <option value="1" selected>1x</option>
+        <option value="1.1">1.1x</option>
+      </select>
+    </label>
+  </div>
+  <div class="target" id="target-box"></div>
+  <textarea id="answer" placeholder="英語で返してみる（タイプ or マイク）。速さ優先、文法は後回しでOK"></textarea>
+  <div class="chips" id="hint-chips"></div>
+  <div class="row">
+    <button class="primary" id="submit-btn">この返事で送る</button>
+    <button id="mic-btn">🎤 マイクで話す</button>
+    <span class="small" id="mic-note"></span>
+  </div>
+  <div class="feedback" id="feedback"></div>
+  <div class="models" id="models"></div>
+  <div class="row" style="margin-top:12px;">
+    <button class="primary" id="next-btn" style="display:none;">次の相手の一言へ →</button>
+  </div>
+</div>
+
+<div class="card bank">
+  <h2>反応フレーズ集（タップで入力欄に入る／コピー）</h2>
+  <div id="bank"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const LS_KEY = 'conversation-rally-v1';
+const store = JSON.parse(localStorage.getItem(LS_KEY) || '{"sessions":[]}');
+function saveStore(){ localStorage.setItem(LS_KEY, JSON.stringify(store)); }
+
+const SCENARIOS = [
+ { id:'daily', title:'彼女との何気ない一日', level:'やさしい', desc:'一日の報告のし合い。まずここから。', turns:[
+   { partner:"Hey, how was your day?", target:['answer','ask'], hint:'自分の一日を短く言って、相手にも聞き返す', models:["It was pretty good. I studied a lot today. How was yours?","A little tiring, but okay. What about you?"] },
+   { partner:"I had a long day at work. My boss kept giving me more things to do.", target:['react','ask'], hint:'「それは大変そう」に共感してから、掘る質問', models:["Oh no, that sounds exhausting. Did you get everything done?","That sounds tough. How many things did he give you?"] },
+   { partner:"Yeah, somehow. But I got a free cupcake from a coworker, so that made it better.", target:['react','echo'], hint:'cupcake を拾って反応する', models:["Nice, cupcakes fix everything. What kind was it?","Oh, that's sweet of them. Chocolate?"] },
+   { partner:"Chocolate. Anyway, what did you eat for dinner?", target:['answer'], hint:'聞かれたことに短く答える＋一言足す', models:["I just made some pasta. It was simple, but pretty good.","I had leftovers from yesterday. Nothing special."] },
+   { partner:"That sounds nice. I was too tired to cook, so I ordered pizza.", target:['react','ask'], hint:'pizza に反応して、トッピングを聞くのが自然な続き', models:["Pizza sounds perfect for a tired day. What toppings did you get?","Good choice. What did you order on it?"] },
+   { partner:"Just pepperoni. I'm probably gonna sleep early tonight.", target:['react'], hint:'ねぎらって締める', models:["Yeah, you should rest. Let's talk more tomorrow.","Sounds good. Sleep well!"] }
+ ]},
+ { id:'weekend', title:'週末の予定を決める', level:'ふつう', desc:'誘いを受けて、具体を一緒に決めていく会話。', turns:[
+   { partner:"Do you wanna do something this weekend?", target:['react','ask'], hint:'乗り気を見せて、何するか聞き返す', models:["Yeah, I'd love to. What do you have in mind?","Sure! What are you thinking?"] },
+   { partner:"I was thinking we could go for a drive and see the Christmas lights.", target:['react','echo','ask'], hint:'Christmas lights を拾って反応＋いつ行くか聞く', models:["That sounds really nice. I love Christmas lights. When do you wanna go?","Oh, I'd love that. Which day?"] },
+   { partner:"Maybe Saturday evening? The weather should be clear.", target:['answer','ask'], hint:'自分の都合を言って、時間を聞く', models:["Saturday works for me. What time should we leave?","Saturday evening sounds good. Around what time?"] },
+   { partner:"Around six. We could grab hot chocolate on the way.", target:['react','echo'], hint:'hot chocolate を拾って反応', models:["Hot chocolate sounds perfect. Is there a place you like?","Yes! I love hot chocolate."] },
+   { partner:"There's a small cafe near the park. Their hot chocolate is really good.", target:['react','ask'], hint:'行ってみたい気持ち＋食事の順番を聞く', models:["Nice, let's try it. Should we eat dinner before or after?","Sounds good. Have you been there before?"] },
+   { partner:"Let's eat after. I'm excited!", target:['react'], hint:'気持ちを合わせて締める', models:["Me too. I'm looking forward to it.","Same here! It's gonna be fun."] }
+ ]},
+ { id:'roommate', title:'ルームメイトとの雑談', level:'ふつう', desc:'相手の話に乗るスモールトーク。', turns:[
+   { partner:"Hey, did you watch the game last night?", target:['answer','ask'], hint:'見てないなら「見てない＋結果を聞く」が正解の形', models:["I didn't. Who won?","Yeah, I watched the second half. Did you like it?"] },
+   { partner:"Our team won in the last minute. It was crazy.", target:['react','echo'], hint:'last minute を拾って驚く', models:["No way, in the last minute? That must have been exciting.","Wow, really? What happened?"] },
+   { partner:"It really was. Are you doing anything fun this weekend?", target:['answer','ask'], hint:'自分の予定を言って、相手にも聞き返す', models:["I'm going out with my girlfriend on Saturday. How about you?","Not much, probably just studying. What about you?"] },
+   { partner:"I'm just gonna stay home and play games, probably.", target:['react','ask'], hint:'「いいね、リラックスできそう」＋何のゲームか聞く', models:["That sounds relaxing. What games are you playing these days?","Nice. What are you gonna play?"] },
+   { partner:"Mostly Mario Kart with friends online.", target:['react'], hint:'反応して軽く締める', models:["Oh nice, Mario Kart is always fun. Maybe I'll join sometime.","That sounds fun! Are you good at it?"] }
+ ]}
+];
+
+const RANDOM_POOL = [
+ { partner:"Guess what? I got an A on my exam!", models:["That's amazing! How did you study for it?"] },
+ { partner:"I'm so tired today. I barely slept last night.", models:["Oh no, why? Were you studying late?"] },
+ { partner:"I tried cooking Japanese curry yesterday.", models:["Nice! How did it taste?"] },
+ { partner:"My phone died in the middle of class.", models:["Oh no. Did you miss anything important?"] },
+ { partner:"I found a really cute cafe near campus.", models:["Really? What's it like?"] },
+ { partner:"I think I'm getting a cold.", models:["Oh no, are you okay? You should rest."] },
+ { partner:"We watched a horror movie last night. I couldn't sleep after that.", models:["A horror movie? Yeah, I would be the same."] },
+ { partner:"I lost my umbrella again.", models:["Again? Did you buy a new one?"] },
+ { partner:"My little brother called me yesterday. He was so funny.", models:["That's sweet. What did he say?"] },
+ { partner:"I finally finished my homework for this week.", models:["Nice job! Was it hard?"] }
+];
+
+const BANK = {
+ '反応': ["Oh no.","That's great!","That's awesome.","Really?","No way!","That sounds fun.","That sounds tough.","I'm sorry to hear that.","Good for you!","Wow, nice.","Same here.","Me too."],
+ '質問を返す': ["What happened?","Why?","How was it?","What did you do?","And then?","What about you?","Did you like it?","How did you feel?"],
+ 'つなぎ・時間稼ぎ': ["Hmm, let me think.","That's a good question.","Let me see...","I mean...","You know what?","Actually..."],
+ '自分のことを言う': ["For me...","In my case...","I usually...","I've never tried that.","I think so too.","Not really."]
+};
+
+const TARGET_LABEL = { react:'反応する', ask:'質問を返す', echo:'相手の言葉を拾う', answer:'聞かれたことに答える' };
+const STOP = new Set("the,a,an,to,of,in,on,at,for,with,about,and,but,or,so,it,its,that,this,was,were,are,is,am,be,been,i,you,he,she,we,they,my,your,his,her,our,their,me,him,us,them,do,does,did,have,has,had,just,really,probably,gonna,wanna,yeah,hey,anyway,from,into,there,here,what,when,where,who,how,why".split(','));
+
+let current = null; // {scenario, idx, stats:{react,ask,echo,turns}, random:boolean}
+
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1600); }
+
+function renderMenu(){
+  const list = document.getElementById('scenario-list');
+  list.innerHTML='';
+  SCENARIOS.forEach(sc=>{
+    const done = store.sessions.filter(s=>s.scenarioId===sc.id).length;
+    const b=document.createElement('button');
+    b.className='scenario-btn';
+    b.innerHTML='<span class="lv">'+sc.level+'</span> '+sc.title+(done?' <span class="done-badge">クリア '+done+'回</span>':'')+'<span class="desc">'+sc.desc+'（'+sc.turns.length+'往復）</span>';
+    b.onclick=()=>startScenario(sc,false);
+    list.appendChild(b);
+  });
+  const total = store.sessions.length;
+  const last = store.sessions[store.sessions.length-1];
+  document.getElementById('history-stat').textContent = total? ('これまでのセッション: '+total+'回'+(last?(' / 最終: '+last.date):'')) : 'まだセッション記録はない。まず1つやってみよう。';
+}
+
+function pickVoice(){
+  const vs = speechSynthesis.getVoices();
+  return vs.find(v=>/en[-_]US/i.test(v.lang)) || vs.find(v=>/^en/i.test(v.lang)) || null;
+}
+function speak(text){
+  const st=document.getElementById('speak-status');
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='en-US';
+    const v=pickVoice(); if(v) u.voice=v;
+    u.rate=parseFloat(document.getElementById('rate-sel').value);
+    u.onstart=()=>{ st.textContent='再生中…'; };
+    u.onend=()=>{ st.textContent='再生しました。もう一度聞くこともできます。'; };
+    u.onerror=()=>{ st.textContent='音声を再生できませんでした。英文を見るで進めてください。'; };
+    speechSynthesis.speak(u);
+  }catch(e){ st.textContent='このブラウザでは音声再生が使えません。英文を見るで進めてください。'; }
+}
+if('speechSynthesis' in window){ speechSynthesis.onvoiceschanged=()=>{}; }
+
+function startScenario(sc, isRandom){
+  current = { scenario: sc, idx: 0, random: !!isRandom, stats:{react:0,ask:0,echo:0,turns:0} };
+  document.getElementById('menu-card').style.display='none';
+  document.getElementById('play-card').style.display='block';
+  document.getElementById('play-title').textContent = sc.title;
+  showTurn();
+}
+
+function showTurn(){
+  const turn = current.scenario.turns[current.idx];
+  const total = current.scenario.turns.length;
+  document.getElementById('progress-bar').style.width = Math.round(current.idx/total*100)+'%';
+  const pt = document.getElementById('partner-text');
+  pt.textContent='●●●●●●'; pt.classList.add('hidden-text');
+  document.getElementById('speak-status').textContent='';
+  document.getElementById('target-box').innerHTML = '今回の狙い: <b>'+turn.target.map(t=>TARGET_LABEL[t]).join('＋')+'</b><br><span class="small">'+turn.hint+'</span>';
+  const ans=document.getElementById('answer'); ans.value='';
+  const chips=document.getElementById('hint-chips'); chips.innerHTML='';
+  BANK['反応'].slice(0,4).concat(BANK['質問を返す'].slice(0,3)).forEach(p=>{
+    const c=document.createElement('button'); c.className='chip'; c.textContent=p;
+    c.onclick=()=>{ insertPhrase(p); }; chips.appendChild(c);
+  });
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('feedback').innerHTML='';
+  document.getElementById('models').className='models';
+  document.getElementById('models').innerHTML='';
+  document.getElementById('next-btn').style.display='none';
+  document.getElementById('submit-btn').disabled=false;
+  speak(turn.partner);
+  ans.focus();
+}
+
+function insertPhrase(p){
+  const ans=document.getElementById('answer');
+  if(document.getElementById('play-card').style.display!=='none'){
+    ans.value = (ans.value ? ans.value.replace(/\s+$/,'')+' ' : '') + p + ' ';
+    ans.focus();
+  } else {
+    if(navigator.clipboard) navigator.clipboard.writeText(p).then(()=>toast('コピーしました: '+p));
+  }
+}
+
+function checkAnswer(text, turn){
+  const t=' '+text.toLowerCase()+' ';
+  const res={};
+  res.react = /(oh no|oh,|wow|really|nice|great|awesome|amazing|cool|sounds|that'?s (great|awesome|amazing|nice|good|tough|sad|sweet|crazy|fun)|i see|i'?m sorry|congratulations|good for you|no way|interesting|hmm|yeah|same here|me too|i love|i'?d love|sounds good|looking forward)/.test(t);
+  res.ask = /\?/.test(text) || /\b(what|why|how|when|where|who|which) (happened|did|do|was|is|about|else|kind|time|one)\b/.test(t) || /\b(did|do|does|are|is|was|were|can|could|would|have|will) you\b/.test(t);
+  const words = turn.partner.toLowerCase().replace(/[^a-z0-9' ]/g,' ').split(/\s+/).filter(w=>w.length>=4 && !STOP.has(w));
+  res.echo = words.some(w=> t.includes(' '+w) || t.includes(' '+w+"'") );
+  res.answer = text.trim().split(/\s+/).filter(Boolean).length>=3;
+  return res;
+}
+
+function submit(){
+  const turn = current.scenario.turns[current.idx];
+  const text = document.getElementById('answer').value;
+  if(!text.trim()){ toast('何か書いてから送ってみよう'); return; }
+  const res = checkAnswer(text, turn);
+  current.stats.turns++;
+  ['react','ask','echo'].forEach(k=>{ if(turn.target.includes(k) && res[k]) current.stats[k]++; });
+  const fb=document.getElementById('feedback');
+  const lines = turn.target.map(k=>{
+    const ok = res[k];
+    const label = TARGET_LABEL[k];
+    const extra = k==='echo' && !ok ? '（相手の文の大事な単語を1つ繰り返すと拾える）' : (k==='ask' && !ok ? '（最後に ? の質問を1つ足すと会話が続く）' : (k==='react' && !ok ? '（Oh no / That sounds... のような一言から入ると反応になる）' : ''));
+    return '<li>'+(ok?'○ ':'△ ')+label+(ok?'':' '+extra)+'</li>';
+  });
+  const allOk = turn.target.every(k=>res[k]);
+  fb.className='feedback show '+(allOk?'ok':'mixed');
+  fb.innerHTML = '<b>'+(allOk?'会話が続く返しになってる。':'あと少し。足りない手札:')+'</b><ul>'+lines.join('')+'</ul>';
+  const md=document.getElementById('models');
+  md.className='models show';
+  md.innerHTML = '<b>自然な返しの例</b>' + turn.models.map(m=>'<div>・ '+m+'</div>').join('');
+  document.getElementById('submit-btn').disabled=true;
+  const nb=document.getElementById('next-btn');
+  nb.style.display='inline-block';
+  nb.textContent = current.idx >= current.scenario.turns.length-1 ? '結果を見る →' : '次の相手の一言へ →';
+}
+
+function next(){
+  if(current.idx >= current.scenario.turns.length-1){ finish(); return; }
+  current.idx++;
+  showTurn();
+}
+
+function finish(){
+  const s=current.stats;
+  store.sessions.push({ date:new Date().toLocaleDateString('ja-JP'), scenarioId: current.scenario.id, turns:s.turns, react:s.react, ask:s.ask, echo:s.echo });
+  saveStore();
+  document.getElementById('progress-bar').style.width='100%';
+  const fb=document.getElementById('feedback');
+  fb.className='feedback show ok';
+  fb.innerHTML='<b>セッション完了。</b> 狙った手札の達成: 反応 '+s.react+'回 / 質問 '+s.ask+'回 / 拾う '+s.echo+'回（全'+s.turns+'往復）。記録を保存しました。';
+  document.getElementById('models').className='models'; document.getElementById('models').innerHTML='';
+  document.getElementById('next-btn').style.display='none';
+  document.getElementById('submit-btn').disabled=true;
+  toast('おつかれさま。記録を保存しました');
+}
+
+function quit(){
+  current=null;
+  document.getElementById('play-card').style.display='none';
+  document.getElementById('menu-card').style.display='block';
+  try{ speechSynthesis.cancel(); }catch(e){}
+  renderMenu();
+}
+
+document.getElementById('speak-btn').onclick=()=>{ if(current) speak(current.scenario.turns[current.idx].partner); };
+document.getElementById('show-text-btn').onclick=()=>{
+  if(!current) return;
+  const pt=document.getElementById('partner-text');
+  pt.textContent=current.scenario.turns[current.idx].partner;
+  pt.classList.remove('hidden-text');
+};
+document.getElementById('submit-btn').onclick=submit;
+document.getElementById('next-btn').onclick=next;
+document.getElementById('quit-btn').onclick=quit;
+document.getElementById('random-btn').onclick=()=>{
+  const p = RANDOM_POOL[Math.floor(Math.random()*RANDOM_POOL.length)];
+  startScenario({ id:'random', title:'フリーラリー（ランダム1問）', turns:[{ partner:p.partner, target:['react','ask'], hint:'反応して、質問を1つ返すのが基本形', models:p.models }] }, true);
+};
+
+// Mic input (Chrome: SpeechRecognition)
+(function(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const btn=document.getElementById('mic-btn'); const note=document.getElementById('mic-note');
+  if(!SR){ btn.disabled=true; note.textContent='このブラウザでは音声入力に未対応（Chromeで使えます）。タイプでOK。'; return; }
+  const rec=new SR(); rec.lang='en-US'; rec.interimResults=false;
+  rec.onresult=(e)=>{ document.getElementById('answer').value = e.results[0][0].transcript; };
+  rec.onerror=()=>{ note.textContent='マイク入力が取れませんでした。タイプでOK。'; };
+  btn.onclick=()=>{ note.textContent='聞き取り中… 英語で話してみて'; try{ rec.start(); }catch(e){} };
+})();
+
+// Phrase bank
+(function(){
+  const bank=document.getElementById('bank');
+  Object.keys(BANK).forEach(cat=>{
+    const h=document.createElement('h3'); h.textContent=cat; bank.appendChild(h);
+    const wrap=document.createElement('div'); wrap.className='chips';
+    BANK[cat].forEach(p=>{
+      const c=document.createElement('button'); c.className='chip'; c.textContent=p;
+      c.onclick=()=>insertPhrase(p); wrap.appendChild(c);
+    });
+    bank.appendChild(wrap);
+  });
+})();
+
+renderMenu();
+</script>
+</body>
+</html>
