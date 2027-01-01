@@ -488,6 +488,13 @@ au.addEventListener("play", () => playBtn.textContent = "⏸");
 au.addEventListener("pause", () => playBtn.textContent = "▶");
 document.getElementById("back10").onclick = () => { au.currentTime = Math.max(scenes[cur].start, au.currentTime - 10); };
 document.getElementById("fwd10").onclick = () => { au.currentTime = Math.min(scenes[cur].end, au.currentTime + 10); };
+document.addEventListener("keydown", (e) => {
+  if (cur < 0) return;
+  const tag = (e.target && e.target.tagName) || "";
+  if (tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;
+  if (e.key === "ArrowLeft") { e.preventDefault(); au.currentTime = Math.max(scenes[cur].start, au.currentTime - 10); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); au.currentTime = Math.min(scenes[cur].end, au.currentTime + 10); }
+});
 document.getElementById("speed").onchange = (e) => { au.playbackRate = parseFloat(e.target.value); };
 document.getElementById("set-a").onclick = (e) => { aPoint = au.currentTime; e.target.classList.add("on"); };
 document.getElementById("set-b").onclick = (e) => { bPoint = au.currentTime; e.target.classList.add("on"); };
