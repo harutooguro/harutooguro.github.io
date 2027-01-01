@@ -8,7 +8,10 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: -apple-system, "Hiragino Sans", sans-serif; background: #fff; color: #18181b; padding: 28px 20px 60px; max-width: 640px; margin: 0 auto; }
   h1 { font-size: 22px; letter-spacing: .02em; margin-bottom: 4px; }
-  .sub { color: #71717a; font-size: 13px; margin-bottom: 22px; }
+  .sub { color: #71717a; font-size: 13px; margin-bottom: 18px; }
+  .rec-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .rec-tab { flex: 1; padding: 10px 8px; font-size: 14px; background: #fff; border: 1px solid #d4d4d8; border-radius: 999px; cursor: pointer; color: #18181b; }
+  .rec-tab.on { background: #4f46e5; color: #fff; border-color: #4f46e5; font-weight: 700; }
   .scene-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
   .scene-btn { text-align: left; padding: 14px 16px; font-size: 15px; background: #fff; border: 1px solid #e4e4e7; border-radius: 16px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 2px rgba(0,0,0,.04); color: #18181b; }
   .scene-btn.active { border-color: #4f46e5; background: #eef2ff; font-weight: 700; }
@@ -44,8 +47,9 @@
 </head>
 <body>
 <h1>パーティーリスニング</h1>
-<p class="sub">録音1（2026-12-31 ペイジ宅）／ 場面を選ぶ → 文字を見ながら聞く → 隠して聞く</p>
+<p class="sub">2026-12-31 ペイジ宅 ／ 場面を選ぶ → 文字を見ながら聞く → 隠して聞く</p>
 
+<div class="rec-tabs" id="rec-tabs"></div>
 <div class="scene-list" id="scene-list"></div>
 
 <div id="player" style="display:none">
@@ -190,10 +194,92 @@ const SCENES = [
     ] }
 ];
 
+const SCENES2 = [
+  { title: "場面1 むにむにするおもちゃ", start: 0, end: 26,
+    lines: [
+      "I also do want to replace the squirrel cover because it's really sticky. And it drives me— not like in a bad way. It's just like one of those little, really squishy, like, leather ones. So it, like, sticks to my hand sometimes, and it bothers my brain. It's really nice to squish.",
+      "But it bothers my— your hair is really cute, by the way. That's completely off topic, but, you know, squirrel brain. It's adorable. It's, like, one of the few hairstyles I can do."
+    ],
+    phrases: [
+      ["スクワーラル ブレイン", "squirrel brain", "話題があちこち飛ぶことの自称。「関係ないけど思いついちゃった」の前置き"],
+      ["バイ ザ ウェイ", "by the way", "話題を足す・変える合図"],
+      ["コンプリートリー オフ トピック", "completely off topic", "「全然関係ないけど」。脱線の宣言"]
+    ] },
+  { title: "場面2 髪とバブルブレイズ", start: 26, end: 99,
+    lines: [
+      "I was like, Paige brought all this stuff to do— what I have, and then I went, 'Do you want bubble braids?' I opened my drawer and saw elastics, and she was like, 'Yeah.'",
+      "So then I feel like we're here long enough for that. I was able to put it on my hair, borderline.",
+      "Well, also remember that my hair is layered. So it might be kind of a pain in the ass. I don't think it would work with mine because of the layers.",
+      "Technically, I messed up, Paige, because the first bubble is supposed to be a smaller section, and it's supposed to start on the top of the head.",
+      "Not that my hair's not long enough. It's just because of the layers, it probably wouldn't work so well.",
+      "Every time I get my haircut, I continuously refresh the layers because I like the layers. Layers just make my hair look fuller because I have really thin hair, so the layers give it a little bit more volume.",
+      "Layers make it so it doesn't tangle as easily in my hair. It also just— you just need the bangs that I like."
+    ],
+    phrases: [
+      ["ペイン イン ジ アス", "a pain in the ass", "「面倒くさい」。レイヤー髪にブレイズは無理、の文脈"],
+      ["ボーダーライン", "borderline", "「際どいけどギリギリできた」"]
+    ] },
+  { title: "場面3 明日の服と「crazy」の応酬", start: 99, end: 141,
+    lines: [
+      "I have no idea what I want to wear tomorrow. It can't be anything too light because I'm on my period.",
+      "“Do you want to help me pick lingerie?” [一部聞き取り困難] — “Yes.” — “Okay.”",
+      "“Do you think I'm crazy?” — “Yes.” — “Um, do you really want me to answer that question?” — “No.”",
+      "“Paige, Paige, no. I don't think you're crazy.” — “Thank you.” — “I know that you're crazy.” — “I am.”",
+      "“How did you not see that coming?” — “I saw that coming.”"
+    ],
+    phrases: [
+      ["オン マイ ピリオド", "on my period", "生理中"],
+      ["アイ ソー ザット カミング", "I saw that coming", "「そう来ると思った」"],
+      ["—", "Do you think I'm crazy? → I know that you're crazy.", "否定して安心させてから落とす、仲のいい間柄のじゃれ合い。額面通りには受け取らない"]
+    ] },
+  { title: "場面4 12月の写真と来客", start: 141, end: 163,
+    lines: [
+      "Do you want to see something crazy? This is a photo of me every December for the last [three] years: '23, '24, '25, '26. And it just goes to prove Amber's point: my face has never changed.",
+      "“And she's coming. She's also bringing chips.” — “Okay. Hopefully they're coming, then.”"
+    ],
+    phrases: [] },
+  { title: "場面5 仮眠と寝落ち", start: 163, end: 215,
+    lines: [
+      "Maybe they did what I was gonna do: went home and took a power nap. Trinity, probably. That was what I was gonna do, but then I wasn't able to fall asleep.",
+      "“What time did I fall asleep last night?” — “Like, right after you came home, you ate.” — “No, I was eight. That was eight.” — “Yeah, because we were back from the store by nine.”",
+      "Before we left for the store, I was like, 'Damn, I'm just so tired.' Paige and Ben were like, 'I think Taryn's asleep. Should we turn off her light?' And I was like, 'No, she just moved.' And then Paige did turn off your light, and we got back and you were still out.",
+      "“I was so tired yesterday.” — “It's okay. You needed it.”"
+    ],
+    phrases: [
+      ["パワー ナップ", "power nap", "仮眠"],
+      ["スティル アウト", "still out", "「まだ爆睡してた」。out = 意識がない状態"]
+    ] },
+  { title: "場面6 ネイルと Rockstar セール", start: 215, end: 262,
+    lines: [
+      "“You didn't finish your nails.” — “Oh, yeah, probably some of my appointments on Tuesday.”",
+      "Rockstars are on sale: five for five bucks. So they're a dollar apiece, but you have to buy five for them to be a dollar each. And there's no limit on it.",
+      "“What's four divided by two?” — [くしゃみ] — “Bless you.”"
+    ],
+    phrases: [
+      ["ファイブ フォー ファイブ バックス", "five for five bucks", "「5個で5ドル」。Rockstar のセール"],
+      ["ブレス ユー", "Bless you", "くしゃみへの反射の一言"]
+    ] },
+  { title: "場面7 子犬と Lucy", start: 262, end: 274,
+    lines: [
+      "I warned Lucy. I went, 'If you come over, the puppy is going to want to lick your face.' And she goes, 'It's fine. I've got a dog at my house.' She also has a kid."
+    ],
+    phrases: [] }
+];
+
+const RECS = [
+  { label: "録音1（ゲーム）", scenes: SCENES, chunks: 8, prefix: "audio-b64-" },
+  { label: "録音2（到着直後の雑談）", scenes: SCENES2, chunks: 4, prefix: "audio2-b64-" }
+];
+let curRec = 0;
+let scenes = RECS[0].scenes;
+const audioCache = {};
+function dkey(i) { return curRec + "-" + i; }
+
 const KEY = "party-listening-v1";
 let store = { done: {} };
 try { store = JSON.parse(localStorage.getItem(KEY)) || { done: {} }; } catch (e) {}
 if (!store.done) store.done = {};
+Object.keys(store.done).forEach(k => { if (/^\d+$/.test(k)) { store.done["0-" + k] = store.done[k]; delete store.done[k]; } });
 function save() { localStorage.setItem(KEY, JSON.stringify(store)); }
 
 const au = document.getElementById("au");
@@ -213,10 +299,10 @@ function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":
 
 function renderList() {
   listEl.innerHTML = "";
-  SCENES.forEach((sc, i) => {
+  scenes.forEach((sc, i) => {
     const b = document.createElement("button");
-    b.className = "scene-btn" + (i === cur ? " active" : "") + (store.done[i] ? " done" : "");
-    b.innerHTML = "<span>" + sc.title + "</span><span class='meta'><span class='done-mark'>" + (store.done[i] ? "✓ 済" : "") + "</span><span class='tm'>" + fmt(sc.end - sc.start) + "</span></span>";
+    b.className = "scene-btn" + (i === cur ? " active" : "") + (store.done[dkey(i)] ? " done" : "");
+    b.innerHTML = "<span>" + sc.title + "</span><span class='meta'><span class='done-mark'>" + (store.done[dkey(i)] ? "✓ 済" : "") + "</span><span class='tm'>" + fmt(sc.end - sc.start) + "</span></span>";
     b.onclick = () => selectScene(i, true);
     listEl.appendChild(b);
   });
@@ -226,7 +312,7 @@ function selectScene(i, autoplay) {
   cur = i; aPoint = null; bPoint = null;
   document.getElementById("set-a").classList.remove("on");
   document.getElementById("set-b").classList.remove("on");
-  const sc = SCENES[i];
+  const sc = scenes[i];
   playerEl.style.display = "block";
   titleEl.textContent = sc.title;
   transcriptEl.innerHTML = sc.lines.map(l => "<p>" + l + "</p>").join("");
@@ -237,18 +323,25 @@ function selectScene(i, autoplay) {
       sc.phrases.map(p => "<tr><td class='heard'>" + p[0] + "</td><td class='real'>" + p[1] + "</td><td>" + p[2] + "</td></tr>").join("") + "</table>";
     phrasesEl.style.display = "block";
   } else { phrasesEl.innerHTML = ""; }
-  doneCheck.checked = !!store.done[i];
+  doneCheck.checked = !!store.done[dkey(i)];
   document.getElementById("bar-fill").style.width = "0%";
-  au.currentTime = sc.start;
-  if (autoplay) au.play();
+  const recAtSelect = curRec;
+  ensureAudio(recAtSelect).then(() => {
+    if (cur !== i || curRec !== recAtSelect) return;
+    const startIt = () => { au.currentTime = sc.start; if (autoplay) au.play(); };
+    if (au.src !== audioCache[recAtSelect]) {
+      au.addEventListener("loadedmetadata", startIt, { once: true });
+      au.src = audioCache[recAtSelect];
+    } else startIt();
+  });
   renderList();
 }
 
-playBtn.onclick = () => { if (cur < 0) return; if (au.paused) { if (au.currentTime >= SCENES[cur].end - 0.3) au.currentTime = SCENES[cur].start; au.play(); } else au.pause(); };
+playBtn.onclick = () => { if (cur < 0) return; if (au.paused) { if (au.currentTime >= scenes[cur].end - 0.3) au.currentTime = scenes[cur].start; au.play(); } else au.pause(); };
 au.addEventListener("play", () => playBtn.textContent = "⏸");
 au.addEventListener("pause", () => playBtn.textContent = "▶");
-document.getElementById("back10").onclick = () => { au.currentTime = Math.max(SCENES[cur].start, au.currentTime - 10); };
-document.getElementById("fwd10").onclick = () => { au.currentTime = Math.min(SCENES[cur].end, au.currentTime + 10); };
+document.getElementById("back10").onclick = () => { au.currentTime = Math.max(scenes[cur].start, au.currentTime - 10); };
+document.getElementById("fwd10").onclick = () => { au.currentTime = Math.min(scenes[cur].end, au.currentTime + 10); };
 document.getElementById("speed").onchange = (e) => { au.playbackRate = parseFloat(e.target.value); };
 document.getElementById("set-a").onclick = (e) => { aPoint = au.currentTime; e.target.classList.add("on"); };
 document.getElementById("set-b").onclick = (e) => { bPoint = au.currentTime; e.target.classList.add("on"); };
@@ -256,14 +349,14 @@ document.getElementById("clear-ab").onclick = () => { aPoint = bPoint = null; do
 toggleTextBtn.onclick = () => {
   textShown = !textShown;
   transcriptEl.style.display = textShown ? "block" : "none";
-  phrasesEl.style.display = textShown && SCENES[cur].phrases.length ? "block" : "none";
+  phrasesEl.style.display = textShown && scenes[cur].phrases.length ? "block" : "none";
   toggleTextBtn.textContent = textShown ? "文字を隠す" : "文字を見せる";
 };
-doneCheck.onchange = () => { store.done[cur] = doneCheck.checked; save(); renderList(); };
+doneCheck.onchange = () => { store.done[dkey(cur)] = doneCheck.checked; save(); renderList(); };
 
 au.addEventListener("timeupdate", () => {
   if (cur < 0) return;
-  const sc = SCENES[cur];
+  const sc = scenes[cur];
   timeEl.textContent = fmt(au.currentTime - sc.start) + " / " + fmt(sc.end - sc.start);
   document.getElementById("bar-fill").style.width = Math.min(100, Math.max(0, (au.currentTime - sc.start) / (sc.end - sc.start) * 100)) + "%";
   if (aPoint !== null && bPoint !== null && bPoint > aPoint && au.currentTime >= bPoint) { au.currentTime = aPoint; return; }
@@ -272,34 +365,62 @@ au.addEventListener("timeupdate", () => {
 
 document.getElementById("bar").addEventListener("pointerdown", (e) => {
   if (cur < 0) return;
-  const sc = SCENES[cur];
+  const sc = scenes[cur];
   const r = document.getElementById("bar-track").getBoundingClientRect();
   const frac = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
   au.currentTime = sc.start + frac * (sc.end - sc.start);
 });
 
-playBtn.textContent = "読込中";
-playBtn.disabled = true;
-(async () => {
+async function ensureAudio(recIdx) {
+  if (audioCache[recIdx]) return audioCache[recIdx];
+  const rec = RECS[recIdx];
+  playBtn.textContent = "読込中";
+  playBtn.disabled = true;
   try {
     let b64 = "";
-    for (let i = 0; i < 8; i++) {
-      const r = await fetch("audio-b64-" + i + ".txt");
+    for (let i = 0; i < rec.chunks; i++) {
+      const r = await fetch(rec.prefix + i + ".txt");
       if (!r.ok) throw new Error("chunk " + i);
       b64 += await r.text();
     }
     const bin = atob(b64.trim());
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    au.src = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
+    audioCache[recIdx] = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
     playBtn.textContent = "▶";
     playBtn.disabled = false;
+    return audioCache[recIdx];
   } catch (e) {
     playBtn.textContent = "失敗";
+    return null;
   }
-})();
+}
 
+function renderTabs() {
+  const el = document.getElementById("rec-tabs");
+  el.innerHTML = "";
+  RECS.forEach((rec, i) => {
+    const b = document.createElement("button");
+    b.className = "rec-tab" + (i === curRec ? " on" : "");
+    b.textContent = rec.label;
+    b.onclick = () => selectRecording(i);
+    el.appendChild(b);
+  });
+}
+
+function selectRecording(i) {
+  if (i === curRec && cur >= 0) return;
+  curRec = i; scenes = RECS[i].scenes; cur = -1;
+  au.pause();
+  playerEl.style.display = "none";
+  renderTabs();
+  renderList();
+  ensureAudio(i);
+}
+
+renderTabs();
 renderList();
+ensureAudio(0);
 </script>
 </body>
 </html>
