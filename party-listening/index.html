@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>パーティーリスニング</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Hiragino Sans", sans-serif; background: #fff; color: #111; padding: 20px 16px 60px; max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 20px; margin-bottom: 4px; }
+  .sub { color: #666; font-size: 13px; margin-bottom: 20px; }
+  .scene-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+  .scene-btn { text-align: left; padding: 12px 14px; font-size: 15px; background: #fff; border: 1px solid #ddd; border-radius: 10px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  .scene-btn.active { border-color: #111; font-weight: 700; }
+  .scene-btn .done-mark { color: #999; font-size: 13px; }
+  .scene-btn.done .done-mark { color: #111; }
+  #player { border-top: 2px solid #111; padding-top: 16px; }
+  #scene-title { font-size: 17px; font-weight: 700; margin-bottom: 12px; }
+  .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .play-btn { background: #111; color: #fff; border: none; border-radius: 999px; padding: 10px 22px; font-size: 15px; cursor: pointer; }
+  .small-btn { background: #fff; border: 1px solid #ccc; border-radius: 999px; padding: 8px 14px; font-size: 13px; cursor: pointer; }
+  .small-btn.on { background: #111; color: #fff; border-color: #111; }
+  #time { font-size: 13px; color: #666; font-variant-numeric: tabular-nums; }
+  select { font-size: 13px; padding: 6px; border: 1px solid #ccc; border-radius: 8px; background: #fff; }
+  .sub-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  #transcript { line-height: 1.9; font-size: 15px; }
+  #transcript p { margin-bottom: 10px; }
+  #transcript .unknown { color: #999; }
+  .phrases { margin-top: 24px; }
+  .phrases h3 { font-size: 14px; margin-bottom: 8px; }
+  .phrases table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .phrases td { border-top: 1px solid #eee; padding: 8px 6px; vertical-align: top; line-height: 1.6; }
+  .phrases td.heard { color: #c0392b; white-space: nowrap; }
+  .phrases td.real { font-weight: 700; white-space: nowrap; }
+  .done-row { margin-top: 20px; }
+  label.done-label { font-size: 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>パーティーリスニング</h1>
+<p class="sub">録音1（2026-12-31 ペイジ宅）／ 場面を選ぶ → 文字を見ながら聞く → 隠して聞く</p>
+
+<div class="scene-list" id="scene-list"></div>
+
+<div id="player" style="display:none">
+  <div id="scene-title"></div>
+  <audio id="au" preload="auto"></audio>
+  <div class="controls">
+    <button class="play-btn" id="play-btn">▶ 再生</button>
+    <button class="small-btn" id="back10">−10秒</button>
+    <button class="small-btn" id="fwd10">+10秒</button>
+    <span id="time">0:00 / 0:00</span>
+    <select id="speed">
+      <option value="0.75">0.75倍</option>
+      <option value="0.9">0.9倍</option>
+      <option value="1" selected>1倍</option>
+      <option value="1.15">1.15倍</option>
+    </select>
+  </div>
+  <div class="sub-row">
+    <button class="small-btn" id="set-a">Aセット</button>
+    <button class="small-btn" id="set-b">Bセット</button>
+    <button class="small-btn" id="clear-ab">ループ解除</button>
+    <button class="small-btn" id="toggle-text">文字を隠す</button>
+  </div>
+  <div id="transcript"></div>
+  <div class="phrases" id="phrases"></div>
+  <div class="done-row">
+    <label class="done-label"><input type="checkbox" id="done-check"> この場面は聞き終わった</label>
+  </div>
+</div>
+
+<script>
+const SCENES = [
+  { title: "場面1 自虐トークと席決め", start: 0, end: 66,
+    lines: [
+      "Sometimes I'm like, I'm mean... and Ash will be like, I do it. I take the side of Trinity.",
+      "If that's all it takes, I'm gonna be so good... This is gonna be a problem.",
+      "I'm a terrible person. I try hard, but some people... Like Ash and Ben are so nice. Sometimes I look at them and I'm like, why are you dating me? He's such a nice person and I feel [bad]. I'm a fucking cunt. They're both so nice and I'm like, I'm a bitch. Like, what do you see in me? I'm a terrible human.",
+      "I might sit right here actually, 'cause I wanna sit over here.",
+      "“Why are you sitting next to me?” — “'Cause I love you or something.” — “But you have cooties.”"
+    ],
+    phrases: [
+      ["ワラユー シー イン ミー", "What do you see in me?", "「私のどこがいいの？」自虐トークの定番"],
+      ["クーティーズ", "cooties", "子ども言葉で「バイ菌」。大人が冗談で使う"]
+    ] },
+  { title: "場面2 プレイリスト", start: 66, end: 134,
+    lines: [
+      "Are we ready to get [started]?",
+      "I'm shuffling my playlist on Spotify called my Whiplash playlist. Anyone is welcome to join my jam and add things to the queue if you would like to.",
+      "Cool, we're starting with Rihanna. We're gonna be listening to stuff I listen to. You're gonna be miserable.",
+      "No, trust me, this is called my Whiplash playlist for a reason. We'll be listening to Rihanna, and the next second we'll be listening to some really depressing love song from Disney.",
+      "I have like Get Scared and a little bit of... actually pick up the fucking QR code. Hello? And Within Temptation. It does not wanna pick up [it].",
+      "My Chemical Romance. Ah yes, my first band.",
+      "People are welcome to request songs or add things or whatever, I don't care.",
+      "“I mean, I saw Hazbin Hotel and I'm like, yup.” — “Oh yeah, I'm here too. We're theater kids. I feel like it would be a crime if that was [missing].”",
+      "I don't know if I had a phone charger..."
+    ],
+    phrases: [] },
+  { title: "場面3 席決め（本格化）", start: 134, end: 219,
+    lines: [
+      "Who's sitting where? I know Paige is sitting here. And it'll be Ben and Ash. And then me, Lucy, Spence.",
+      "I just need to sit here [near] an outlet. My phone needs to [charge].",
+      "“You wanna be on the chair or you just wanna be on the couch?” — “I can do whatever.” — “Okay.”",
+      "I'll leave the fan going in there. Nice and [cool].",
+      "“I love how decisive we all are. You ask literally anyone in this room a question—” — “I'm good with whatever.”",
+      "Oh yeah, no, I make decisions all the time.",
+      "I have started saying, 'Brooke, would you hop over and help [with] the package? Go ahead, go see what Ash wants you to help [with].'",
+      "Paige, you're gonna make me crash out.",
+      "Have you noticed that Brooke's been helping you out?",
+      "“See, it's your [fault]... You're done. Micromanager. That's like my whole thing. This is your job. If you have any questions, you need help, I'm here for [you]. Otherwise, like, get your shit done and go. I don't care.”",
+      "“This is the [thing] I was telling Trinity: that you guys are so nice that sometimes I don't know what you see [in me].” — “You didn't hear me from the bathroom?” — “No.” — “It's 'cause I like being bullied.” — “This is my shocked face.” — “I love you.”"
+    ],
+    phrases: [
+      ["ワナ", "wanna = want to", "You wanna be on the chair...?（椅子がいい？）"],
+      ["アイキャンドゥー ワレヴァー", "I can do whatever", "「どっちでも合わせるよ」"],
+      ["アイムグッ ウィッ ワレヴァー", "I'm good with whatever", "「俺はどっちでもいい」。この録音で何度も出る"],
+      ["—", "I love how decisive we all are.", "「みんな決断力あるよね〜」＝全員が whatever と言って何も決まらない場面での皮肉。言葉と逆の意味"],
+      ["クラッシュアウト", "crash out", "スラング。キレる／精神的に崩れる。Paige is gonna make me crash out"],
+      ["アイ ダノウ", "I don't know", "速いと「アイノー」に近づく"]
+    ] },
+  { title: "場面4 スプーン／フォーク論争", start: 219, end: 281,
+    lines: [
+      "Two drinks, two drinks... [聞き取り困難]",
+      "I'm a whore for you, I'm a slut for them. Get it right.",
+      "Spencer's a fan favorite tonight. Spencer is not gonna be allowed to leave.",
+      "Get my pronouns right, bitch.",
+      "I feel like dachshunds can either be angels or demons.",
+      "“I am a spoon. I am a spoon and you know this.” — “You're a fork.” — “I am a spoon and you know it, bitch.”",
+      "“This is Ben. I have to debate on whether Ben is a spoon or a fork.” — “You say he's a fork.” — “What if he's a spork?” — “That's what I said! That was my first instinct.” — “I can accept a spork.” — “Yaaaaay! Now we're all gonna be pissed.”"
+    ],
+    phrases: [] },
+  { title: "場面5 カード枚数とルール確認", start: 281, end: 393,
+    lines: [
+      "“Alright, how many is it again? Seven?” — “Oh my god, are we gonna have enough cards for this?”",
+      "“Do we wanna do seven or do we wanna go with the optional rule of five?” — “I'd say five.” — “Let's see how much I have left after five. We already run out of cards playing normally. Whenever I played with my entire family we've always done five cards, simply because there's seven of us. The only other option is mixing other UNO decks into it.” — “Yeah, which I mean, we could theoretically do.”",
+      "Dude, this is the same chair we have. It's the exact same chair we have.",
+      "“You guys, I feel like such a prick anytime I burp around anyone here. 'Cause all of you guys are just like, 'Go for it.' And then there's me, who burps extremely loudly, obnoxiously, and goes, 'Yeah, that was ladylike.'” — “No, but then I'm over here popping the [pink?].” — “Yeah, you're a dainty lady.” — “'Cause I'm a lady.”",
+      "カード数え: “Four.” “Hey! Five.” “Five, five, five, six, four, five.” “I have five.” “I'm dead sober and I don't know how to count.” — “Oh, speaking of—” — “Yeah, let's go with five.” “I've got five.” “Okay, let's go with five.”",
+      "“I told Lucy: you're joining us for the next [round].” — “No. No, I'm not.”",
+      "“This one? In case he wants to go home.” — “Oh yeah, you're fine.” — “Oh yeah, 'cause I'm drinking, I can't drive.” — “Yep. Yeah, and so am I.” — “I know, you're so far away from home.” [聞き取り困難]",
+      "“No, we were talking about if he wants to go home.” — “Oh, shoot, we're starting.”"
+    ],
+    phrases: [
+      ["デッド ソーバー", "dead sober", "dead は強調で「完全に」。「完全にシラフ」。I'm dead sober and I don't know how to count（数えられない言い訳の冗談）"],
+      ["ガッタ", "gotta = have got to", "〜しなきゃ"]
+    ] },
+  { title: "場面6 ゲーム開始とルール説明", start: 393, end: 460,
+    lines: [
+      "Alright, left of the dealer. So, Lucy.",
+      "Oh, it's green.",
+      "“Oh, before anything: seven-zero rules. Do we— hold on, do we want to play with our chaos rules?” — “No, this game has it in.” — “Oh, that's great.”",
+      "“Seven-zero rules: sevens, you swap hands with a player of your choice. Zeroes: zeroes rotate everyone's hand in the order of play.” — “Yeah, 'cause you're gonna have to— someone's gonna have to keep track of that.” — “Yeah yeah yeah. All four of us know the rules.”",
+      "The other optional rule that we like to play with is you can stack pluses, with anything equal to or greater in value. Because this game has plus 2's, plus 4's, plus 6's, and plus 10's. So if someone plays a plus 2 and you have a plus 4, you can play a plus 4 on top of it, and that moves the plus 6 to the next player. And they just— they have to put down a 4 or above, right? — “Yeah.” — “Correct.”",
+      "“What the fuck? We like to make the game even more annoying than it already is. That's how we've always played. We like to test our relationships. We've threatened to break up multiple times over this game.” — “Yeah.” — “They've threatened to get together over this game.”"
+    ],
+    phrases: [
+      ["レフト オブ ザ ディーラー", "Left of the dealer", "ゲーム用語。「ディーラーの左隣から開始」"],
+      ["ガナ", "gonna = going to", "This is gonna be a problem など"]
+    ] },
+  { title: "場面7 プレイ本編（抜粋）", start: 460, end: 627,
+    lines: [
+      "“A 9?” — “No, I'm gonna play with jump-in rules.” — “No. No. That's way too chaotic.”",
+      "“Plus 2, green.” — “Oop. That's green. That's green.”",
+      "“Already [attacked]... How do I have a green? You don't have any green?” — “I don't have any green.” — “Sorry.” — “Oh, that's bad. 6.”",
+      "“Is this gonna— this happened last time too, no one had green.” — “I have this. Or that one.”",
+      "“Oh, skip everyone. Plus 2.” — “Oh, this skips everybody?” — “Yeah, basically just a go-again card. And then it's plus 2 on you.” — “Yep.”",
+      "“And then, uh, I'm gonna get a [card]... To you. Plus 2, red.” — “Ooooo.” — “You don't have any pluses? Or reds?” — “I might now.” — “Oh well. Yeah. Do it again.”",
+      "“Uh, yellow. So that's plus— that's a reverse draw-four wild. So instead of going to Lucy, it's gonna change direction, and the plus 4 goes to plus 8, and she changes the color to yellow. Correct.” — “To yellow.” — “Sorry. Yellow!”",
+      "“This is unbelievable. That was a great color choice, babe.” — “Good color choice.”（唱和）— “I hate you.” — “Yellow's a good color choice.” — “I hate you.”",
+      "“Are you sure you want to play this game, Paige? Except you're moving it to Ash, so...” — “That's 8 to you.” — “That's 10 to you.” — “8 plus 6, 14 to you.” — “I'm gonna kill you in your sleep.” — “Yay!” — “Oh wait, no, you want that. I can't do that. Shit!” — “I love this game.”",
+      "“Alright, what color is it, Paige?” — “Yellow.” — “Yellow to you, Haruto.”",
+      "“Yeah. Okay, so funny: this card allows you to take all cards of that color and get rid of them, all of them at once.” — “So all of our yellows need to go in?” — “No, no. Only if you have that in your hand. If you have this card, you get to put down all your yellows. Correct. All the yellows in your hand. Yeah, so if I had a green one of these, I could put down every single green card in my— if my entire hand was green and I had one of these, I could put down my entire hand at once.”",
+      "“If someone could reverse this so that I can get my regular [turn]... that would be great. Bye.”"
+    ],
+    phrases: [
+      ["—", "Good color choice.", "「いい色選んだね」。何度も唱和される"],
+      ["—", "I'm gonna kill you in your sleep.", "「寝てる間に殺すぞ」。本気ではなく、ゲームで酷い目に遭ったときの冗談の脅し文句"],
+      ["—", "Are you sure you want to play this game, Paige?", "「本当にこのゲームやる気？」煽り"],
+      ["—", "Yellow to you, Haruto.", "君宛ての呼びかけ。色宣言＋次の人への合図"]
+    ] }
+];
+
+const KEY = "party-listening-v1";
+let store = { done: {} };
+try { store = JSON.parse(localStorage.getItem(KEY)) || { done: {} }; } catch (e) {}
+if (!store.done) store.done = {};
+function save() { localStorage.setItem(KEY, JSON.stringify(store)); }
+
+const au = document.getElementById("au");
+const listEl = document.getElementById("scene-list");
+const playerEl = document.getElementById("player");
+const titleEl = document.getElementById("scene-title");
+const transcriptEl = document.getElementById("transcript");
+const phrasesEl = document.getElementById("phrases");
+const playBtn = document.getElementById("play-btn");
+const timeEl = document.getElementById("time");
+const doneCheck = document.getElementById("done-check");
+const toggleTextBtn = document.getElementById("toggle-text");
+
+let cur = -1, aPoint = null, bPoint = null, textShown = true;
+
+function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+
+function renderList() {
+  listEl.innerHTML = "";
+  SCENES.forEach((sc, i) => {
+    const b = document.createElement("button");
+    b.className = "scene-btn" + (i === cur ? " active" : "") + (store.done[i] ? " done" : "");
+    b.innerHTML = "<span>" + sc.title + "</span><span class='done-mark'>" + (store.done[i] ? "✓ 済" : "") + "</span>";
+    b.onclick = () => selectScene(i, true);
+    listEl.appendChild(b);
+  });
+}
+
+function selectScene(i, autoplay) {
+  cur = i; aPoint = null; bPoint = null;
+  document.getElementById("set-a").classList.remove("on");
+  document.getElementById("set-b").classList.remove("on");
+  const sc = SCENES[i];
+  playerEl.style.display = "block";
+  titleEl.textContent = sc.title;
+  transcriptEl.innerHTML = sc.lines.map(l => "<p>" + l + "</p>").join("");
+  transcriptEl.style.display = textShown ? "block" : "none";
+  toggleTextBtn.textContent = textShown ? "文字を隠す" : "文字を見せる";
+  if (sc.phrases.length) {
+    phrasesEl.innerHTML = "<h3>この場面の潰れフレーズ</h3><table>" +
+      sc.phrases.map(p => "<tr><td class='heard'>" + p[0] + "</td><td class='real'>" + p[1] + "</td><td>" + p[2] + "</td></tr>").join("") + "</table>";
+    phrasesEl.style.display = "block";
+  } else { phrasesEl.innerHTML = ""; }
+  doneCheck.checked = !!store.done[i];
+  au.currentTime = sc.start;
+  if (autoplay) au.play();
+  renderList();
+}
+
+playBtn.onclick = () => { if (cur < 0) return; if (au.paused) { if (au.currentTime >= SCENES[cur].end - 0.3) au.currentTime = SCENES[cur].start; au.play(); } else au.pause(); };
+au.addEventListener("play", () => playBtn.textContent = "⏸ 停止");
+au.addEventListener("pause", () => playBtn.textContent = "▶ 再生");
+document.getElementById("back10").onclick = () => { au.currentTime = Math.max(SCENES[cur].start, au.currentTime - 10); };
+document.getElementById("fwd10").onclick = () => { au.currentTime = Math.min(SCENES[cur].end, au.currentTime + 10); };
+document.getElementById("speed").onchange = (e) => { au.playbackRate = parseFloat(e.target.value); };
+document.getElementById("set-a").onclick = (e) => { aPoint = au.currentTime; e.target.classList.add("on"); };
+document.getElementById("set-b").onclick = (e) => { bPoint = au.currentTime; e.target.classList.add("on"); };
+document.getElementById("clear-ab").onclick = () => { aPoint = bPoint = null; document.getElementById("set-a").classList.remove("on"); document.getElementById("set-b").classList.remove("on"); };
+toggleTextBtn.onclick = () => {
+  textShown = !textShown;
+  transcriptEl.style.display = textShown ? "block" : "none";
+  phrasesEl.style.display = textShown && SCENES[cur].phrases.length ? "block" : "none";
+  toggleTextBtn.textContent = textShown ? "文字を隠す" : "文字を見せる";
+};
+doneCheck.onchange = () => { store.done[cur] = doneCheck.checked; save(); renderList(); };
+
+au.addEventListener("timeupdate", () => {
+  if (cur < 0) return;
+  const sc = SCENES[cur];
+  timeEl.textContent = fmt(au.currentTime - sc.start) + " / " + fmt(sc.end - sc.start);
+  if (aPoint !== null && bPoint !== null && bPoint > aPoint && au.currentTime >= bPoint) { au.currentTime = aPoint; return; }
+  if (au.currentTime >= sc.end) au.pause();
+});
+
+playBtn.textContent = "読み込み中…";
+playBtn.disabled = true;
+(async () => {
+  try {
+    let b64 = "";
+    for (let i = 0; i < 8; i++) {
+      const r = await fetch("audio-b64-" + i + ".txt");
+      if (!r.ok) throw new Error("chunk " + i);
+      b64 += await r.text();
+    }
+    const bin = atob(b64.trim());
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    au.src = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
+    playBtn.textContent = "▶ 再生";
+    playBtn.disabled = false;
+  } catch (e) {
+    playBtn.textContent = "音声の読み込みに失敗しました";
+  }
+})();
+
+renderList();
+</script>
+</body>
+</html>
