@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>デザイン案 — パーティーリスニング</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Hiragino Sans", sans-serif; background: #f4f4f5; }
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; gap: 6px; padding: 10px; background: #fff; border-bottom: 1px solid #e4e4e7; overflow-x: auto; }
+  .tabs button { flex: 1; white-space: nowrap; padding: 10px 8px; font-size: 13px; border: 1px solid #d4d4d8; background: #fff; border-radius: 999px; cursor: pointer; }
+  .tabs button.on { background: #111; color: #fff; border-color: #111; }
+  .design { display: none; }
+  .design.on { display: block; }
+  .note { max-width: 640px; margin: 0 auto; padding: 14px 16px 0; font-size: 13px; color: #555; line-height: 1.7; }
+
+  /* ===== A: クリーン ===== */
+  .a { background: #fff; color: #18181b; padding: 28px 20px 50px; max-width: 640px; margin: 0 auto; min-height: 90vh; }
+  .a h1 { font-size: 22px; letter-spacing: .02em; }
+  .a .sub { color: #71717a; font-size: 13px; margin: 4px 0 22px; }
+  .a .card { border: 1px solid #e4e4e7; border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 2px rgba(0,0,0,.04); font-size: 15px; }
+  .a .card.act { border-color: #4f46e5; background: #eef2ff; font-weight: 700; }
+  .a .card .tm { color: #a1a1aa; font-size: 12px; }
+  .a .player { margin-top: 22px; background: #fafafa; border: 1px solid #e4e4e7; border-radius: 20px; padding: 18px; }
+  .a .ptitle { font-weight: 700; margin-bottom: 14px; }
+  .a .bar { height: 6px; background: #e4e4e7; border-radius: 3px; margin-bottom: 14px; }
+  .a .bar i { display: block; width: 18%; height: 100%; background: #4f46e5; border-radius: 3px; }
+  .a .row { display: flex; align-items: center; gap: 10px; }
+  .a .play { width: 52px; height: 52px; border-radius: 50%; background: #4f46e5; color: #fff; border: none; font-size: 19px; }
+  .a .mini { border: 1px solid #d4d4d8; background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 13px; }
+  .a .time { color: #71717a; font-size: 13px; margin-left: auto; }
+  .a .script { margin-top: 18px; line-height: 1.9; font-size: 15px; }
+  .a .ph { margin-top: 16px; background: #eef2ff; border-radius: 14px; padding: 12px 14px; font-size: 13px; line-height: 1.7; }
+  .a .ph b { color: #4f46e5; }
+
+  /* ===== B: ダーク ===== */
+  .b { background: #101014; color: #e8e8ec; padding: 28px 20px 50px; max-width: 640px; margin: 0 auto; min-height: 90vh; }
+  .b h1 { font-size: 22px; }
+  .b .sub { color: #8b8b96; font-size: 13px; margin: 4px 0 22px; }
+  .b .card { background: #1a1a21; border: 1px solid #26262e; border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; font-size: 15px; }
+  .b .card.act { border-color: #f5b942; }
+  .b .card .tm { color: #6d6d78; font-size: 12px; }
+  .b .player { margin-top: 22px; background: #1a1a21; border: 1px solid #26262e; border-radius: 20px; padding: 18px; }
+  .b .ptitle { font-weight: 700; margin-bottom: 14px; }
+  .b .bar { height: 6px; background: #26262e; border-radius: 3px; margin-bottom: 14px; }
+  .b .bar i { display: block; width: 18%; height: 100%; background: #f5b942; border-radius: 3px; }
+  .b .row { display: flex; align-items: center; gap: 10px; }
+  .b .play { width: 52px; height: 52px; border-radius: 50%; background: #f5b942; color: #141410; border: none; font-size: 19px; }
+  .b .mini { border: 1px solid #33333d; background: transparent; color: #e8e8ec; border-radius: 999px; padding: 8px 14px; font-size: 13px; }
+  .b .time { color: #8b8b96; font-size: 13px; margin-left: auto; }
+  .b .script { margin-top: 18px; line-height: 1.9; font-size: 15px; color: #c9c9d1; }
+  .b .ph { margin-top: 16px; background: #221f16; border: 1px solid #3a3320; border-radius: 14px; padding: 12px 14px; font-size: 13px; line-height: 1.7; }
+  .b .ph b { color: #f5b942; }
+
+  /* ===== C: プレイヤー ===== */
+  .c { background: linear-gradient(180deg, #1e293b 0, #0f172a 240px, #f8fafc 240px); padding: 28px 20px 50px; max-width: 640px; margin: 0 auto; min-height: 90vh; }
+  .c h1 { color: #fff; font-size: 20px; text-align: center; }
+  .c .sub { color: #94a3b8; font-size: 12px; text-align: center; margin: 4px 0 20px; }
+  .c .bigplay { width: 84px; height: 84px; border-radius: 50%; background: #fff; color: #0f172a; border: none; font-size: 30px; display: block; margin: 0 auto 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  .c .wave { display: flex; gap: 3px; align-items: center; justify-content: center; height: 36px; margin-bottom: 8px; }
+  .c .wave i { width: 4px; background: #38bdf8; border-radius: 2px; display: block; }
+  .c .ctime { color: #cbd5e1; text-align: center; font-size: 13px; margin-bottom: 26px; }
+  .c .track { background: #fff; border-radius: 12px; padding: 13px 16px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; font-size: 15px; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
+  .c .track .no { color: #94a3b8; font-size: 13px; width: 18px; }
+  .c .track.act { outline: 2px solid #38bdf8; font-weight: 700; }
+  .c .track .tm { margin-left: auto; color: #94a3b8; font-size: 12px; }
+  .c .script { margin-top: 16px; line-height: 1.9; font-size: 15px; color: #1e293b; }
+  .c .ph { margin-top: 14px; background: #e0f2fe; border-radius: 14px; padding: 12px 14px; font-size: 13px; line-height: 1.7; }
+  .c .ph b { color: #0284c7; }
+
+  /* ===== D: カラーカード ===== */
+  .d { background: #fffbf3; color: #292524; padding: 28px 20px 50px; max-width: 640px; margin: 0 auto; min-height: 90vh; }
+  .d h1 { font-size: 22px; }
+  .d .sub { color: #78716c; font-size: 13px; margin: 4px 0 22px; }
+  .d .card { border-radius: 18px; padding: 16px; margin-bottom: 10px; font-size: 15px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  .d .c1 { background: #ffe4e6; } .d .c2 { background: #fef3c7; } .d .c3 { background: #dcfce7; outline: 3px solid #22c55e; }
+  .d .card .tm { font-weight: 400; color: #78716c; font-size: 12px; }
+  .d .player { margin-top: 22px; background: #fff; border: 2px solid #292524; border-radius: 20px; padding: 18px; }
+  .d .ptitle { font-weight: 700; margin-bottom: 14px; }
+  .d .bar { height: 8px; background: #f5f5f4; border: 1px solid #e7e5e4; border-radius: 4px; margin-bottom: 14px; }
+  .d .bar i { display: block; width: 18%; height: 100%; background: #f43f5e; border-radius: 4px; }
+  .d .row { display: flex; align-items: center; gap: 10px; }
+  .d .play { width: 52px; height: 52px; border-radius: 50%; background: #f43f5e; color: #fff; border: none; font-size: 19px; }
+  .d .mini { border: 1.5px solid #292524; background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 13px; }
+  .d .time { color: #78716c; font-size: 13px; margin-left: auto; }
+  .d .script { margin-top: 18px; line-height: 1.9; font-size: 15px; }
+  .d .ph { margin-top: 16px; background: #fef3c7; border-radius: 14px; padding: 12px 14px; font-size: 13px; line-height: 1.7; }
+  .d .ph b { color: #d97706; }
+</style>
+</head>
+<body>
+<div class="tabs">
+  <button data-t="a" class="on">A クリーン</button>
+  <button data-t="b">B ダーク</button>
+  <button data-t="c">C プレイヤー</button>
+  <button data-t="d">D カラーカード</button>
+</div>
+
+<!-- A -->
+<div class="design a on" id="d-a">
+  <h1>パーティーリスニング</h1>
+  <p class="sub">録音1（2026-12-31 ペイジ宅）</p>
+  <div class="card"><span>場面1 自虐トークと席決め</span><span class="tm">1:06</span></div>
+  <div class="card"><span>場面2 プレイリスト</span><span class="tm">1:08</span></div>
+  <div class="card act"><span>場面3 席決め（本格化）</span><span class="tm">1:25</span></div>
+  <div class="player">
+    <div class="ptitle">場面3 席決め（本格化）</div>
+    <div class="bar"><i></i></div>
+    <div class="row"><button class="play">▶</button><button class="mini">−10秒</button><button class="mini">+10秒</button><span class="time">0:15 / 1:25</span></div>
+    <div class="script">Who's sitting where? I know Paige is sitting here. And it'll be Ben and Ash. And then me, Lucy, Spence…</div>
+    <div class="ph"><b>アイムグッ ウィッ ワレヴァー</b> → I'm good with whatever（俺はどっちでもいい）</div>
+  </div>
+  <p class="note" style="padding:14px 0 0">A案：今の白ベースを磨いた版。余白と角丸、差し色はインディゴ1色だけ。清潔で飽きない。</p>
+</div>
+
+<!-- B -->
+<div class="design b" id="d-b">
+  <h1>パーティーリスニング</h1>
+  <p class="sub">録音1（2026-12-31 ペイジ宅）</p>
+  <div class="card"><span>場面1 自虐トークと席決め</span><span class="tm">1:06</span></div>
+  <div class="card"><span>場面2 プレイリスト</span><span class="tm">1:08</span></div>
+  <div class="card act"><span>場面3 席決め（本格化）</span><span class="tm">1:25</span></div>
+  <div class="player">
+    <div class="ptitle">場面3 席決め（本格化）</div>
+    <div class="bar"><i></i></div>
+    <div class="row"><button class="play">▶</button><button class="mini">−10秒</button><button class="mini">+10秒</button><span class="time">0:15 / 1:25</span></div>
+    <div class="script">Who's sitting where? I know Paige is sitting here. And it'll be Ben and Ash. And then me, Lucy, Spence…</div>
+    <div class="ph"><b>アイムグッ ウィッ ワレヴァー</b> → I'm good with whatever（俺はどっちでもいい）</div>
+  </div>
+  <p class="note" style="padding:14px 0 0;color:#8b8b96">B案：ダーク。夜に聞く前提の、音楽アプリっぽい落ち着いた画面。差し色はアンバー。目が疲れにくい。</p>
+</div>
+
+<!-- C -->
+<div class="design c" id="d-c">
+  <h1>場面3 席決め（本格化）</h1>
+  <p class="sub">録音1（2026-12-31 ペイジ宅）</p>
+  <button class="bigplay">▶</button>
+  <div class="wave"><i style="height:12px"></i><i style="height:22px"></i><i style="height:30px"></i><i style="height:16px"></i><i style="height:34px"></i><i style="height:20px"></i><i style="height:28px"></i><i style="height:12px"></i><i style="height:24px"></i><i style="height:32px"></i><i style="height:18px"></i><i style="height:26px"></i><i style="height:14px"></i><i style="height:30px"></i><i style="height:20px"></i><i style="height:10px"></i></div>
+  <div class="ctime">0:15 / 1:25</div>
+  <div class="track"><span class="no">1</span>自虐トークと席決め<span class="tm">1:06</span></div>
+  <div class="track"><span class="no">2</span>プレイリスト<span class="tm">1:08</span></div>
+  <div class="track act"><span class="no">3</span>席決め（本格化）<span class="tm">1:25</span></div>
+  <div class="script">Who's sitting where? I know Paige is sitting here. And it'll be Ben and Ash. And then me, Lucy, Spence…</div>
+  <div class="ph"><b>アイムグッ ウィッ ワレヴァー</b> → I'm good with whatever（俺はどっちでもいい）</div>
+  <p class="note" style="padding:14px 0 0">C案：プレイヤー中心。再生ボタンを主役にして、場面リストはプレイリスト風。「聞く」行為そのものが気持ちいい形。</p>
+</div>
+
+<!-- D -->
+<div class="design d" id="d-d">
+  <h1>パーティーリスニング</h1>
+  <p class="sub">録音1（2026-12-31 ペイジ宅）</p>
+  <div class="card c1"><span>場面1 自虐トークと席決め</span><span class="tm">1:06</span></div>
+  <div class="card c2"><span>場面2 プレイリスト</span><span class="tm">1:08</span></div>
+  <div class="card c3"><span>場面3 席決め（本格化）</span><span class="tm">1:25</span></div>
+  <div class="player">
+    <div class="ptitle">場面3 席決め（本格化）</div>
+    <div class="bar"><i></i></div>
+    <div class="row"><button class="play">▶</button><button class="mini">−10秒</button><button class="mini">+10秒</button><span class="time">0:15 / 1:25</span></div>
+    <div class="script">Who's sitting where? I know Paige is sitting here. And it'll be Ben and Ash. And then me, Lucy, Spence…</div>
+    <div class="ph"><b>アイムグッ ウィッ ワレヴァー</b> → I'm good with whatever（俺はどっちでもいい）</div>
+  </div>
+  <p class="note" style="padding:14px 0 0">D案：場面ごとに色がつくカード型。パーティーの楽しさ寄りで、どの場面をやったか色で覚えられる。</p>
+</div>
+
+<script>
+document.querySelectorAll(".tabs button").forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("on"));
+    document.querySelectorAll(".design").forEach(x => x.classList.remove("on"));
+    b.classList.add("on");
+    document.getElementById("d-" + b.dataset.t).classList.add("on");
+    window.scrollTo(0, 0);
+  };
+});
+</script>
+</body>
+</html>
